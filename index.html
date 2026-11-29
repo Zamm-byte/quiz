@@ -1,0 +1,299 @@
+```html
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Latihan Interaktif 50 Soal Psas — Platform Evaluasi Belajar</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          boxShadow: {
+            'soft': '0 4px 20px -2px rgba(15, 23, 42, 0.06)',
+            'card': '0 2px 10px -1px rgba(15, 23, 42, 0.04)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Utilitas tambahan untuk menyembunyikan scrollbar pada slide bar kategori namun tetap bisa digeser halus */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Animasi halus untuk munculnya pembahasan dan modal */
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-in {
+      animation: fadeSlideIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900 min-h-screen flex flex-col">
+
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ==================== CUSTOM MODAL OVERLAY ==================== -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div id="custom-modal-card" class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 animate-fade-in my-auto">
+      <!-- Konten modal dirender secara dinamis oleh JavaScript -->
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- VIEW 1: PAGE AWAL (LANDING PAGE SEDERHANA, MOTIVASI & BUAT KUIS)       -->
+  <!-- ====================================================================== -->
+  <div id="landing-view" class="flex-1 flex flex-col">
+    <!-- Top Navbar Landing -->
+    <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
+            Q
+          </div>
+          <div>
+            <span class="font-bold text-slate-900 tracking-tight block leading-tight">EduQuiz Interaktif</span>
+            <span class="text-xs text-slate-500 font-medium">Ruang Latihan & Evaluasi Mandiri</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="switchLandingTab('kisi')" id="nav-tab-kisi" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-50 text-indigo-700 transition">
+            Beranda
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Area on Landing Page -->
+    <main class="max-w-4xl mx-auto w-full px-4 sm:px-6 py-8 sm:py-14 flex-1 flex flex-col justify-center">
+      <!-- PANEL A: HALAMAN UTAMA SEDERHANA & MOTIVASI BELAJAR -->
+      <div id="landing-panel-kisi" class="animate-fade-in">
+        <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-7 sm:p-12 shadow-xl relative overflow-hidden text-center">
+          <div class="absolute inset-0 opacity-15 pointer-events-none" style="background-image: radial-gradient(#818cf8 1px, transparent 1px); background-size: 24px 24px;"></div>
+
+          <div class="relative z-10 max-w-2xl mx-auto space-y-6">
+            <!-- Identitas Kuis Kustom (Hanya muncul jika memakai kuis buatan sendiri) -->
+            <div id="hero-custom-badges" class="hidden flex-wrap items-center justify-center gap-2">
+              <span id="hero-badge-subject" class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/25 text-indigo-200 border border-indigo-400/30"></span>
+              <span id="hero-badge-grade" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30"></span>
+              <span id="hero-badge-semester" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30"></span>
+            </div>
+
+            <!-- Judul Utama & Kredit Pembuat -->
+            <div class="space-y-2.5">
+              <h1 id="hero-quiz-title" class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                Latihan Interaktif 50 Soal Psas
+              </h1>
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                <p class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs sm:text-sm font-medium bg-white/10 text-indigo-200 border border-white/15 tracking-wide">
+                  <span>creating by nizam for you</span>
+                </p>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/30">
+                  <span>✨ Didukung Gemini AI</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Kartu Motivasi Belajar -->
+            <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-5 sm:p-6 text-left sm:text-center space-y-2.5">
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                <span>Motivasi Belajar Hari Ini</span>
+              </div>
+              <blockquote id="motivation-quote" class="text-base sm:text-lg font-medium text-white leading-relaxed italic">
+                “Kesalahan saat berlatih adalah guru terbaik agar kamu melangkah dengan percaya diri saat ujian tiba. Fokus, tenang, dan kerjakan satu soal demi satu soal.”
+              </blockquote>
+              <div class="flex items-center justify-between sm:justify-center gap-4 pt-1">
+                <span id="motivation-author" class="text-xs text-indigo-200 font-semibold">— Semangat Belajar</span>
+                <button type="button" onclick="nextMotivationQuote()" class="text-xs text-amber-300 hover:text-amber-200 underline underline-offset-4 font-semibold transition">
+                  Ganti Kutipan ↻
+                </button>
+              </div>
+            </div>
+
+            <!-- Tombol Aksi Utama -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3.5 pt-2">
+              <button type="button" onclick="switchLandingTab('builder')" class="px-7 py-3.5 rounded-2xl bg-indigo-500 hover:bg-indigo-400 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-lg shadow-indigo-950/50 transition flex items-center justify-center gap-2.5">
+                <svg class="w-5 h-5 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                <span>Buat Kuis Sendiri</span>
+              </button>
+              <button id="btn-resume-quiz" type="button" onclick="resumeExistingQuiz()" class="hidden px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-bold text-sm sm:text-base shadow-lg transition flex items-center justify-center gap-2">
+                <span>Lanjutkan Kuis Aktif →</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL B: BUAT KUIS SENDIRI BERDASARKAN MATERI YANG DIBERI -->
+      <div id="landing-panel-builder" class="hidden space-y-6 animate-fade-in">
+        <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-soft">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-6 border-b border-slate-100">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 mb-2">
+                ✨ Gemini AI Quiz Generator • Kelas IX • Semester Ganjil
+              </span>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Buat Kuis Sendiri dari Materi Anda</h2>
+              <p class="text-sm text-slate-500 mt-1">Masukkan catatan atau rangkuman materi Anda. <strong>Gemini AI</strong> akan otomatis menganalisis konsep di dalamnya dan menyusun soal evaluasi analitis baru lengkap dengan kunci jawaban & pembahasan.</p>
+            </div>
+            <button type="button" onclick="switchLandingTab('kisi')" class="self-start px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 border border-slate-200 transition">
+              ← Kembali ke Beranda
+            </button>
+          </div>
+
+          <!-- Form Pembuatan Kuis -->
+          <form id="custom-quiz-form" onsubmit="handleGenerateCustomQuiz(event)" class="mt-6 space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <label for="builder-title" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Judul Kuis</label>
+                <input type="text" id="builder-title" required placeholder="Contoh: Latihan Interaktif 50 Soal Psas" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+              </div>
+              <div>
+                <label for="builder-subject" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Mata Pelajaran</label>
+                <input type="text" id="builder-subject" required placeholder="Contoh: IPA / IPS / Bahasa Indonesia" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+              </div>
+              <div class="sm:col-span-2 lg:col-span-1">
+                <label for="builder-count" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Jumlah Soal</label>
+                <select id="builder-count" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="50" selected>50 Soal Lengkap (20 PG, 10 B-S, 10 Jodohkan, 5 Isian, 5 Esai)</option>
+                  <option value="25">25 Soal Ringkas (10 PG, 5 B-S, 5 Jodohkan, 3 Isian, 2 Esai)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="builder-material" class="block text-xs font-bold uppercase tracking-wider text-slate-600">Materi Pelajaran / Teks Bacaan</label>
+                <span id="material-char-count" class="text-xs text-slate-400 font-medium">0 karakter (min. 60)</span>
+              </div>
+              <textarea id="builder-material" rows="8" required oninput="updateMaterialCharCount()" placeholder="Tempelkan materi ajar, rangkuman bab, definisi istilah, atau catatan pelajaran Anda di sini (minimal 60 karakter)..." class="w-full p-4 rounded-2xl border border-slate-300 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+            </div>
+
+            <!-- Loading State saat Generate -->
+            <div id="builder-loading" class="hidden p-5 rounded-2xl bg-indigo-50 border border-indigo-200">
+              <div class="flex items-center gap-3.5">
+                <div class="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin shrink-0"></div>
+                <div class="flex-1">
+                  <p id="builder-loading-title" class="text-sm font-bold text-indigo-950">Gemini AI Sedang Menganalisis Materi & Menyusun Soal...</p>
+                  <p id="builder-loading-sub" class="text-xs text-indigo-700 mt-0.5">Mengubah pokok-pokok materi Anda menjadi pertanyaan pemahaman konsep, studi kasus, dan analisis HOTS.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2">
+              <button type="button" onclick="switchLandingTab('kisi')" class="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">
+                Batal
+              </button>
+              <button type="submit" id="builder-submit-btn" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                <span>Generate & Masuk ke Kuis</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- VIEW 2: HALAMAN UTAMA KUIS INTERAKTIF                                  -->
+  <!-- ====================================================================== -->
+  <div id="quiz-view" class="hidden flex-1 flex-col">
+
+    <!-- 1. HEADER UTAMA KUIS -->
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6">
+        <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+          <!-- Kiri: Identitas Mapel, Judul, Daftar Materi -->
+          <div class="space-y-2 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="backToLanding()" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition mr-1" title="Kembali ke Halaman Awal">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"/></svg>
+                <span>Beranda</span>
+              </button>
+              <span id="quiz-label-subject" class="px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-xs font-bold"></span>
+              <span id="quiz-label-grade" class="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-xs font-bold">Kelas IX</span>
+              <span id="quiz-label-semester" class="px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 border border-amber-200/70 text-xs font-bold">Semester Ganjil</span>
+              <span class="px-2.5 py-1 rounded-md bg-violet-50 text-violet-700 border border-violet-200/70 text-xs font-semibold">
+                creating by nizam for you
+              </span>
+              <span class="px-2.5 py-1 rounded-md bg-sky-50 text-sky-700 border border-sky-200/70 text-xs font-semibold">
+                ✨ Didukung Gemini AI
+              </span>
+            </div>
+
+            <h1 id="quiz-main-title" class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Latihan Interaktif 50 Soal Psas
+            </h1>
+
+            <!-- Daftar Ringkas Materi yang Diujikan -->
+            <div id="quiz-topic-pills" class="flex flex-wrap items-center gap-1.5 pt-1">
+              <!-- Diisi dinamis oleh JS -->
+            </div>
+          </div>
+
+          <!-- Kanan Atas: Dua Tombol Pengalih Mode Pengerjaan -->
+          <div class="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center gap-2 shrink-0 bg-slate-100 p-1.5 rounded-2xl border border-slate-200/80 self-start">
+            <button type="button" id="btn-mode-instant" onclick="setQuizMode('instant')" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-white text-indigo-700 shadow-sm">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span>Cek Langsung per Soal</span>
+            </button>
+            <button type="button" id="btn-mode-exam" onclick="setQuizMode('exam')" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+              <span>Mode Ujian (Cek di Akhir)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. STICKY PANEL KONTROL STATISTIK & SLIDE BAR KATEGORI -->
+    <div class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 space-y-3">
+        <!-- Baris Statistik Real-time + Tombol Reset -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3 sm:gap-5 text-xs sm:text-sm">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+              <span id="stat-answered" class="font-bold text-slate-800">Terjawab: 0 / 50 soal</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <span id="stat-score" class="font-bold text-emerald-700">Benar / Dikuasai: 0 (0 poin)</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+            <!-- Progres Persentase -->
+            <div class="flex items-center gap-2.5 flex-1 sm:flex-initial">
+              <div class="w-full sm:w-32 h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                <div id="stat-progress-bar" class="h-full bg-gradient-to-r from-indigo-600 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <span id="stat-progress-text" class="text-xs font-extrabold text-slate-700 w-10 text-right">0%</span>
+            </div>
+
+            <!-- Tombol Reset -->
+            <button type="button" onclick="confirmResetQuiz()
