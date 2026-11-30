@@ -7,6 +7,10 @@
   <title>QuizzAm — Latihan Soal Interaktif Adaptif</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tesseract.js (OCR Cadangan Lokal) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- PDF.js (Pembaca File PDF Cadangan Lokal) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -33,7 +37,6 @@
     };
   </script>
   <style>
-    /* Custom scrollbar untuk tab kategori horizontal */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -49,9 +52,6 @@
       animation: fadeIn 0.25s ease-out forwards;
     }
 
-    /* ===================================================================== */
-    /* LIQUID GLASS UI & SPECULAR GLASS ICONS                                */
-    /* ===================================================================== */
     @keyframes floatSlow {
       0%, 100% { transform: translate(0px, 0px) scale(1); }
       33% { transform: translate(24px, -18px) scale(1.04); }
@@ -64,7 +64,6 @@
       animation: floatSlow 20s ease-in-out infinite reverse;
     }
 
-    /* Panel Kaca Cair (Liquid Glass Card) */
     .liquid-glass {
       background: linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.56) 100%);
       backdrop-filter: blur(22px) saturate(185%);
@@ -87,7 +86,6 @@
         inset 0 1px 0 rgba(255, 255, 255, 0.9);
     }
 
-    /* Lencana Ikon Kaca Cair (3D Liquid Glass Icon Badge) */
     .glass-icon-orb {
       position: relative;
       display: inline-flex;
@@ -137,7 +135,6 @@
         inset 0 -3px 6px rgba(244, 63, 94, 0.18);
     }
 
-    /* Opsi Pilihan Ganda & Benar-Salah Gaya Kaca Interaktif */
     .liquid-option-card {
       background: linear-gradient(145deg, rgba(255, 255, 255, 0.85) 0%, rgba(248, 250, 252, 0.65) 100%);
       backdrop-filter: blur(12px);
@@ -156,14 +153,12 @@
   <!-- TAMPILAN 0: WELCOME LANDING PAGE (MOTIVASI, MINI GAME & BUAT KUIS)    -->
   <!-- ===================================================================== -->
   <div id="welcome-view" class="min-h-screen flex flex-col justify-between relative overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white">
-    <!-- Dekorasi Aurora Cahaya Latar Belakang -->
     <div class="pointer-events-none fixed inset-0 overflow-hidden z-0">
       <div class="aurora-blob absolute -top-24 -left-24 w-96 h-96 rounded-full bg-indigo-500/25 blur-3xl"></div>
       <div class="aurora-blob-delay absolute top-1/3 -right-24 w-[28rem] h-[28rem] rounded-full bg-cyan-500/20 blur-3xl"></div>
       <div class="aurora-blob absolute -bottom-24 left-1/3 w-96 h-96 rounded-full bg-purple-500/20 blur-3xl"></div>
     </div>
 
-    <!-- Top Navbar Welcome -->
     <header class="relative z-20 border-b border-white/10 bg-white/5 backdrop-blur-xl">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
         <div class="flex items-center gap-3">
@@ -182,10 +177,8 @@
       </div>
     </header>
 
-    <!-- Main Hero: Motivasi, Mini Refreshing Game & Tombol Buat Kuis -->
     <main class="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-1 flex flex-col justify-center">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <!-- Kolom Kiri: Headline, Motivasi & CTA Buat Kuis -->
         <div class="lg:col-span-7 space-y-6">
           <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-indigo-200 text-xs font-semibold backdrop-blur-md">
             <span>✨</span>
@@ -200,7 +193,6 @@
             Segarkan pikiranmu sejenak sebelum mulai berlatih. Unggah foto catatan, file dokumen, atau tempel kisi-kisi materimu untuk langsung menguji pemahaman.
           </p>
 
-          <!-- Kartu Motivasi Belajar -->
           <div class="rounded-3xl bg-white/10 border border-white/15 p-5 sm:p-6 backdrop-blur-xl shadow-xl">
             <div class="flex items-center justify-between gap-2 mb-3">
               <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-2">
@@ -220,7 +212,6 @@
             </div>
           </div>
 
-          <!-- Tombol Utama Buat Kuis -->
           <div class="pt-1 flex flex-wrap items-center gap-4">
             <button type="button" onclick="goToSetupPage()"
               class="relative z-20 cursor-pointer w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-brand-500 via-indigo-500 to-sky-500 hover:brightness-110 text-white font-extrabold text-base sm:text-lg shadow-xl shadow-brand-600/30 border border-white/25 transition transform active:scale-[0.99]">
@@ -231,7 +222,6 @@
           </div>
         </div>
 
-        <!-- Kolom Kanan: Mini Refreshing Game (Fokus Kilat / Stroop Color) -->
         <div class="lg:col-span-5">
           <div class="rounded-3xl bg-white/10 border border-white/20 p-6 backdrop-blur-2xl shadow-2xl">
             <div class="flex items-center justify-between mb-3">
@@ -251,7 +241,6 @@
               Pilih tombol sesuai <strong>WARNA TINTA</strong> tulisan yang muncul (bukan arti katanya) untuk pemanasan otak sebelum kuis!
             </p>
 
-            <!-- Arena Game -->
             <div class="rounded-2xl bg-slate-950/60 border border-white/15 p-5 text-center mb-4">
               <div class="flex items-center justify-between text-xs text-slate-400 mb-3">
                 <span>Waktu: <strong id="mini-game-timer" class="text-white">30s</strong></span>
@@ -264,7 +253,6 @@
                 </span>
               </div>
 
-              <!-- 4 Tombol Pilihan Warna -->
               <div id="mini-game-buttons" class="grid grid-cols-2 gap-2.5">
                 <button type="button" disabled onclick="answerStroopGame('MERAH')"
                   class="stroop-btn py-2.5 px-3 rounded-xl font-bold text-xs bg-rose-500/20 border border-rose-400/40 text-rose-200 hover:bg-rose-500/35 disabled:opacity-40 transition">
@@ -304,14 +292,12 @@
   <!-- TAMPILAN 1: LANDING PAGE SETUP (PENGISIAN SUMBER MATERI - LIQUID GLASS) -->
   <!-- ===================================================================== -->
   <div id="landing-view" class="hidden min-h-screen flex flex-col justify-between relative overflow-hidden bg-gradient-to-br from-indigo-100/80 via-sky-50 to-purple-100/70">
-    <!-- Dekorasi Orbs Aurora Latar Belakang -->
     <div class="pointer-events-none fixed inset-0 overflow-hidden z-0">
       <div class="aurora-blob absolute -top-24 -left-24 w-96 h-96 rounded-full bg-gradient-to-br from-indigo-300/45 to-cyan-200/40 blur-3xl"></div>
       <div class="aurora-blob-delay absolute top-1/3 -right-28 w-[28rem] h-[28rem] rounded-full bg-gradient-to-tr from-fuchsia-200/40 to-brand-300/40 blur-3xl"></div>
       <div class="aurora-blob absolute -bottom-24 left-1/4 w-96 h-96 rounded-full bg-gradient-to-tr from-emerald-200/35 to-sky-300/35 blur-3xl"></div>
     </div>
 
-    <!-- Top Navbar Landing -->
     <header class="relative z-30 border-b border-white/70 bg-white/60 backdrop-blur-xl shadow-2xs sticky top-0">
       <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-2">
         <div class="flex items-center gap-3">
@@ -336,7 +322,6 @@
       </div>
     </header>
 
-    <!-- Main Setup Form -->
     <main class="relative z-10 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 flex-1">
       <div class="text-center max-w-2xl mx-auto mb-8">
         <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full liquid-glass-subtle text-brand-700 text-xs font-bold mb-3.5">
@@ -351,7 +336,6 @@
         </p>
       </div>
 
-      <!-- Card Form Konfigurasi Liquid Glass -->
       <div class="liquid-glass rounded-[2rem] p-6 sm:p-9 space-y-7">
         <!-- Identitas Mata Pelajaran -->
         <div class="liquid-glass-subtle rounded-2xl p-4 sm:p-5">
@@ -376,4 +360,17 @@
                 📋 Salin Prompt Generator JSON
               </button>
               <button type="button" onclick="clearMaterialInput()"
-                class="text-xs font-b
+                class="text-xs font-bold text-slate-500 hover:text-rose-600 bg-white/60 hover:bg-white/90 px-2.5 py-1.5 rounded-xl transition">
+                Kosongkan
+              </button>
+            </div>
+          </div>
+
+          <div class="liquid-glass-subtle rounded-2xl p-4 mb-4 text-xs text-slate-600 space-y-1.5">
+            <p class="font-bold text-slate-800 flex items-center gap-1.5">
+              <span>💎</span>
+              <span>Pilih Salah Satu atau Kombinasikan Sumber Materi:</span>
+            </p>
+            <ul class="list-disc list-inside space-y-1 text-slate-600">
+              <li><strong>Opsi 1 — Unggah Foto Materi (Maksimal 4 Foto):</strong> Bebas unggah 1 hingga 4 foto halaman buku atau catatan (JPG, PNG, WEBP) untuk dipindai otomatis oleh AI.</li>
+              <li><strong>Opsi 2 — Unggah File Dokumen
