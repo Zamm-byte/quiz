@@ -56,13 +56,25 @@ module.exports = async function handler(req, res) {
 
     // Maksimal 10 request dalam 1 jam
     const script = `
-      local count = redis.call("INCR", KEYS[1])
-      if count == 1 then
-        redis.call("EXPIRE", KEYS[1], ARGV[1])
-      end
-      return count
-    `;
+  local count = redis.call("INCR", KEYS[1])
 
+  if count == 1 then
+    redis.call("EXPIRE", KEYS[1], ARGV[1])
+  end
+
+  if count <= 10 then
+    redis.call("INCR", "quizzam:stats:total")
+
+    local dailyKey = "quizzam:stats:daily:" .. ARGV[2]
+    local daily = redis.call("INCR", dailyKey)
+
+    if daily == 1 then
+      redis.call("EXPIRE", dailyKey, 172800)
+    end
+  end
+
+  return count
+`;
     // Periksa batas penggunaan di Redis
     const redisResponse = await fetch(
       redisUrl,
@@ -73,11 +85,13 @@ module.exports = async function handler(req, res) {
           "Content-Type": "application/json"
         },
         body: JSON.stringify([
-          "EVAL",
-          script,
-          "1",
-          redisKey,
-          "3600"
+  "EVAL",
+  script,
+  "1",
+  redisKey,
+  "3600",
+  new Date().toISOString().slice(0, 10)
+])
         ])
       }
     );
