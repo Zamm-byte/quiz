@@ -1,376 +1,446 @@
-```html
 <!DOCTYPE html>
 <html lang="id" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QuizzAm — Latihan Soal Interaktif Adaptif</title>
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Tesseract.js (OCR Cadangan Lokal) -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <!-- PDF.js (Pembaca File PDF Cadangan Lokal) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <title>QuizZam AI — Platform Belajar, Generator 50 Soal & Kalkulator Nilai</title>
+
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
           },
           colors: {
-            brand: {
-              50: '#eef2ff',
-              100: '#e0e7ff',
-              500: '#6366f1',
-              600: '#4f46e5',
-              700: '#4338ca',
-              900: '#312e81',
+            glass: {
+              surface: 'rgba(255, 255, 255, 0.07)',
+              elevated: 'rgba(255, 255, 255, 0.12)',
+              border: 'rgba(255, 255, 255, 0.16)',
             }
           }
         }
       }
     };
   </script>
+
+  <!-- PDF.js & Mammoth.js via CDN untuk ekstraksi dokumen .pdf dan .docx -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
   <style>
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-fade-in {
-      animation: fadeIn 0.25s ease-out forwards;
+    /* ==========================================================================
+       LIQUID GLASS DESIGN SYSTEM & CUSTOM ANIMATIONS
+       ========================================================================== */
+    :root {
+      --bg-base: #070b14;
+      --glass-bg: rgba(255, 255, 255, 0.065);
+      --glass-bg-strong: rgba(15, 23, 42, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-highlight: rgba(255, 255, 255, 0.24);
     }
 
-    @keyframes floatSlow {
-      0%, 100% { transform: translate(0px, 0px) scale(1); }
-      33% { transform: translate(24px, -18px) scale(1.04); }
-      66% { transform: translate(-18px, 16px) scale(0.97); }
-    }
-    .aurora-blob {
-      animation: floatSlow 16s ease-in-out infinite;
-    }
-    .aurora-blob-delay {
-      animation: floatSlow 20s ease-in-out infinite reverse;
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-base);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
     }
 
-    .liquid-glass {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.56) 100%);
-      backdrop-filter: blur(22px) saturate(185%);
-      -webkit-backdrop-filter: blur(22px) saturate(185%);
-      border: 1px solid rgba(255, 255, 255, 0.85);
-      box-shadow:
-        0 14px 36px -10px rgba(49, 46, 129, 0.10),
-        0 4px 14px -2px rgba(15, 23, 42, 0.04),
-        inset 0 1px 1px rgba(255, 255, 255, 0.95),
-        inset 0 -1px 2px rgba(99, 102, 241, 0.08);
-    }
-
-    .liquid-glass-subtle {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.68) 0%, rgba(248, 250, 252, 0.45) 100%);
-      backdrop-filter: blur(16px) saturate(165%);
-      -webkit-backdrop-filter: blur(16px) saturate(165%);
-      border: 1px solid rgba(255, 255, 255, 0.8);
-      box-shadow:
-        0 8px 24px -8px rgba(30, 27, 75, 0.07),
-        inset 0 1px 0 rgba(255, 255, 255, 0.9);
-    }
-
-    .glass-icon-orb {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(224, 231, 255, 0.65) 55%, rgba(199, 210, 254, 0.8) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.95);
-      box-shadow:
-        0 8px 18px -4px rgba(79, 70, 229, 0.22),
-        inset 0 2px 3px rgba(255, 255, 255, 1),
-        inset 0 -3px 6px rgba(99, 102, 241, 0.18);
+    /* Ambient Liquid Orbs Background */
+    .liquid-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
       overflow: hidden;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.18), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(168, 85, 247, 0.20), transparent 45%),
+        radial-gradient(circle at 50% 85%, rgba(16, 185, 129, 0.15), transparent 48%),
+        linear-gradient(160deg, #060913 0%, #0c1324 50%, #090d1a 100%);
     }
-    .glass-icon-orb::after {
-      content: '';
+
+    .orb {
       position: absolute;
-      top: -40%;
-      left: -20%;
-      width: 140%;
-      height: 75%;
-      background: linear-gradient(180deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0) 100%);
-      border-radius: 50%;
+      border-radius: 9999px;
+      filter: blur(80px);
+      opacity: 0.55;
+      animation: floatOrb 18s ease-in-out infinite alternate;
       pointer-events: none;
     }
 
-    .glass-icon-emerald {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(209, 250, 229, 0.75) 55%, rgba(167, 243, 208, 0.85) 100%);
-      box-shadow:
-        0 8px 18px -4px rgba(16, 185, 129, 0.22),
-        inset 0 2px 3px rgba(255, 255, 255, 1),
-        inset 0 -3px 6px rgba(16, 185, 129, 0.18);
+    .orb-1 {
+      width: 420px;
+      height: 420px;
+      background: rgba(56, 189, 248, 0.28);
+      top: -80px;
+      left: -60px;
     }
 
-    .glass-icon-amber {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(254, 243, 199, 0.78) 55%, rgba(253, 230, 138, 0.85) 100%);
-      box-shadow:
-        0 8px 18px -4px rgba(245, 158, 11, 0.22),
-        inset 0 2px 3px rgba(255, 255, 255, 1),
-        inset 0 -3px 6px rgba(245, 158, 11, 0.18);
+    .orb-2 {
+      width: 480px;
+      height: 480px;
+      background: rgba(139, 92, 246, 0.26);
+      top: 25%;
+      right: -120px;
+      animation-delay: -6s;
     }
 
-    .glass-icon-rose {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 228, 230, 0.78) 55%, rgba(254, 205, 211, 0.85) 100%);
-      box-shadow:
-        0 8px 18px -4px rgba(244, 63, 94, 0.22),
-        inset 0 2px 3px rgba(255, 255, 255, 1),
-        inset 0 -3px 6px rgba(244, 63, 94, 0.18);
+    .orb-3 {
+      width: 380px;
+      height: 380px;
+      background: rgba(20, 184, 166, 0.22);
+      bottom: -90px;
+      left: 28%;
+      animation-delay: -12s;
     }
 
-    .liquid-option-card {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.85) 0%, rgba(248, 250, 252, 0.65) 100%);
-      backdrop-filter: blur(12px);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(35px, -25px) scale(1.06); }
+      100% { transform: translate(-25px, 30px) scale(0.96); }
     }
-    .liquid-option-card:hover:not(:disabled) {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.98) 0%, rgba(238, 242, 255, 0.85) 100%);
-      transform: translateY(-1px);
-      box-shadow: 0 8px 18px -6px rgba(79, 70, 229, 0.18), inset 0 1px 0 rgba(255, 255, 255, 1);
+
+    /* Core Liquid Glass Surface */
+    .liquid-glass {
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.10) 0%,
+        rgba(255, 255, 255, 0.04) 100%
+      );
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 12px 40px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 0 var(--glass-highlight);
+    }
+
+    .liquid-glass-dark {
+      background: rgba(10, 16, 30, 0.78);
+      backdrop-filter: blur(24px) saturate(170%);
+      -webkit-backdrop-filter: blur(24px) saturate(170%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 10px 32px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .liquid-card-hover {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.28s ease,
+                  box-shadow 0.28s ease,
+                  background 0.28s ease;
+    }
+
+    .liquid-card-hover:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255, 255, 255, 0.32);
+      box-shadow:
+        0 20px 48px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.35);
+    }
+
+    /* Glass Inputs & Selects */
+    .glass-input {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      transition: all 0.2s ease;
+    }
+
+    .glass-input:focus {
+      outline: none;
+      background: rgba(255, 255, 255, 0.10);
+      border-color: rgba(56, 189, 248, 0.7);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    .glass-input option {
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+
+    /* View Transitions */
+    .view-section {
+      animation: fadeSlideIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Memory Game 3D Card Flip */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+
+    .memory-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .memory-card.flipped .memory-card-inner,
+    .memory-card.matched .memory-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .memory-card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .memory-card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Flashcard 3D Flip Animation */
+    .flashcard-scene {
+      perspective: 1400px;
+    }
+
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      min-height: 310px;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .flashcard-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flashcard-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .flashcard-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.35);
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-brand-100 selection:text-brand-900">
+<body class="antialiased selection:bg-sky-400/30 selection:text-sky-100">
 
-  <!-- ===================================================================== -->
-  <!-- TAMPILAN 0: WELCOME LANDING PAGE (MOTIVASI, MINI GAME & BUAT KUIS)    -->
-  <!-- ===================================================================== -->
-  <div id="welcome-view" class="min-h-screen flex flex-col justify-between relative overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white">
-    <div class="pointer-events-none fixed inset-0 overflow-hidden z-0">
-      <div class="aurora-blob absolute -top-24 -left-24 w-96 h-96 rounded-full bg-indigo-500/25 blur-3xl"></div>
-      <div class="aurora-blob-delay absolute top-1/3 -right-24 w-[28rem] h-[28rem] rounded-full bg-cyan-500/20 blur-3xl"></div>
-      <div class="aurora-blob absolute -bottom-24 left-1/3 w-96 h-96 rounded-full bg-purple-500/20 blur-3xl"></div>
-    </div>
-
-    <header class="relative z-20 border-b border-white/10 bg-white/5 backdrop-blur-xl">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="glass-icon-orb w-10 h-10 rounded-2xl text-brand-700 font-extrabold text-lg">
-            Q
-          </div>
-          <div>
-            <span class="font-extrabold text-white tracking-tight text-base block leading-none">QuizzAm</span>
-            <span class="text-[11px] text-indigo-300 font-medium">Adaptive Interactive Learning</span>
-          </div>
-        </div>
-        <button type="button" onclick="goToSetupPage()"
-          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-md transition">
-          Langsung Buat Kuis →
-        </button>
-      </div>
-    </header>
-
-    <main class="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-1 flex flex-col justify-center">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <div class="lg:col-span-7 space-y-6">
-          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-indigo-200 text-xs font-semibold backdrop-blur-md">
-            <span>✨</span>
-            <span>Latihan Mandiri Cerdas • Multi-Format</span>
-          </div>
-
-          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
-            Ubah Materi Belajar Jadi <span class="bg-gradient-to-r from-indigo-300 via-sky-300 to-emerald-300 bg-clip-text text-transparent">Soal Latihan Interaktif</span>
-          </h1>
-
-          <p class="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
-            Segarkan pikiranmu sejenak sebelum mulai berlatih. Unggah foto catatan, file dokumen, atau tempel kisi-kisi materimu untuk langsung menguji pemahaman.
-          </p>
-
-          <div class="rounded-3xl bg-white/10 border border-white/15 p-5 sm:p-6 backdrop-blur-xl shadow-xl">
-            <div class="flex items-center justify-between gap-2 mb-3">
-              <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-2">
-                <span class="glass-icon-orb glass-icon-amber w-6 h-6 rounded-lg text-xs">💡</span>
-                <span>Motivasi Belajar Hari Ini</span>
-              </span>
-              <button type="button" onclick="nextMotivationQuote()"
-                class="text-xs font-semibold text-indigo-200 hover:text-white bg-white/10 hover:bg-white/20 px-3 py-1 rounded-xl border border-white/10 transition">
-                ↻ Ganti Kutipan
-              </button>
-            </div>
-            <blockquote id="motivation-quote-text" class="text-sm sm:text-base font-medium text-white italic leading-relaxed">
-              "Pendidikan bukanlah persiapan untuk hidup; pendidikan adalah hidup itu sendiri."
-            </blockquote>
-            <div id="motivation-quote-author" class="text-xs text-indigo-300 font-semibold mt-2">
-              — John Dewey
-            </div>
-          </div>
-
-          <div class="pt-1 flex flex-wrap items-center gap-4">
-            <button type="button" onclick="goToSetupPage()"
-              class="relative z-20 cursor-pointer w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-brand-500 via-indigo-500 to-sky-500 hover:brightness-110 text-white font-extrabold text-base sm:text-lg shadow-xl shadow-brand-600/30 border border-white/25 transition transform active:scale-[0.99]">
-              <span>🚀</span>
-              <span>Buat Kuis</span>
-              <span>→</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="lg:col-span-5">
-          <div class="rounded-3xl bg-white/10 border border-white/20 p-6 backdrop-blur-2xl shadow-2xl">
-            <div class="flex items-center justify-between mb-3">
-              <div>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/25 text-[11px] font-bold">
-                  🎮 Mini Refreshing Game
-                </span>
-                <h2 class="text-lg font-extrabold text-white mt-1.5">Tebak Warna Tinta (30 Detik)</h2>
-              </div>
-              <div class="text-right bg-slate-950/40 px-3 py-1.5 rounded-xl border border-white/10">
-                <div class="text-[10px] text-slate-400 uppercase font-bold">Skor Fokus</div>
-                <div id="mini-game-score" class="text-xl font-extrabold text-amber-300">0</div>
-              </div>
-            </div>
-
-            <p class="text-xs text-slate-300 mb-4 leading-relaxed">
-              Pilih tombol sesuai <strong>WARNA TINTA</strong> tulisan yang muncul (bukan arti katanya) untuk pemanasan otak sebelum kuis!
-            </p>
-
-            <div class="rounded-2xl bg-slate-950/60 border border-white/15 p-5 text-center mb-4">
-              <div class="flex items-center justify-between text-xs text-slate-400 mb-3">
-                <span>Waktu: <strong id="mini-game-timer" class="text-white">30s</strong></span>
-                <span id="mini-game-status" class="text-indigo-300 font-semibold">Siap Bermain</span>
-              </div>
-
-              <div id="mini-game-display" class="h-20 flex items-center justify-center rounded-xl bg-white/5 border border-white/10 mb-4">
-                <span id="mini-game-word" class="text-2xl sm:text-3xl font-extrabold tracking-wider text-slate-400">
-                  KLIK MULAI
-                </span>
-              </div>
-
-              <div id="mini-game-buttons" class="grid grid-cols-2 gap-2.5">
-                <button type="button" disabled onclick="answerStroopGame('MERAH')"
-                  class="stroop-btn py-2.5 px-3 rounded-xl font-bold text-xs bg-rose-500/20 border border-rose-400/40 text-rose-200 hover:bg-rose-500/35 disabled:opacity-40 transition">
-                  🔴 Merah
-                </button>
-                <button type="button" disabled onclick="answerStroopGame('BIRU')"
-                  class="stroop-btn py-2.5 px-3 rounded-xl font-bold text-xs bg-sky-500/20 border border-sky-400/40 text-sky-200 hover:bg-sky-500/35 disabled:opacity-40 transition">
-                  🔵 Biru
-                </button>
-                <button type="button" disabled onclick="answerStroopGame('HIJAU')"
-                  class="stroop-btn py-2.5 px-3 rounded-xl font-bold text-xs bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/35 disabled:opacity-40 transition">
-                  🟢 Hijau
-                </button>
-                <button type="button" disabled onclick="answerStroopGame('KUNING')"
-                  class="stroop-btn py-2.5 px-3 rounded-xl font-bold text-xs bg-amber-500/20 border border-amber-400/40 text-amber-200 hover:bg-amber-500/35 disabled:opacity-40 transition">
-                  🟡 Kuning
-                </button>
-              </div>
-            </div>
-
-            <button type="button" id="btn-start-minigame" onclick="startStroopGame()"
-              class="w-full py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold text-white transition">
-              ▶ Mulai Pemanasan Otak
-            </button>
-            <div id="mini-game-feedback" class="text-center text-xs font-medium text-indigo-200 mt-2 min-h-[1rem]"></div>
-          </div>
-        </div>
-      </div>
-    </main>
-
-    <footer class="relative z-10 text-center py-4 text-xs text-slate-400 border-t border-white/10">
-      QuizzAm • Platform Latihan Soal Interaktif & Evaluasi Mandiri
-    </footer>
+  <!-- Ambient Liquid Background -->
+  <div class="liquid-canvas" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- TAMPILAN 1: LANDING PAGE SETUP (PENGISIAN SUMBER MATERI - LIQUID GLASS) -->
-  <!-- ===================================================================== -->
-  <div id="landing-view" class="hidden min-h-screen flex flex-col justify-between relative overflow-hidden bg-gradient-to-br from-indigo-100/80 via-sky-50 to-purple-100/70">
-    <div class="pointer-events-none fixed inset-0 overflow-hidden z-0">
-      <div class="aurora-blob absolute -top-24 -left-24 w-96 h-96 rounded-full bg-gradient-to-br from-indigo-300/45 to-cyan-200/40 blur-3xl"></div>
-      <div class="aurora-blob-delay absolute top-1/3 -right-28 w-[28rem] h-[28rem] rounded-full bg-gradient-to-tr from-fuchsia-200/40 to-brand-300/40 blur-3xl"></div>
-      <div class="aurora-blob absolute -bottom-24 left-1/4 w-96 h-96 rounded-full bg-gradient-to-tr from-emerald-200/35 to-sky-300/35 blur-3xl"></div>
-    </div>
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
 
-    <header class="relative z-30 border-b border-white/70 bg-white/60 backdrop-blur-xl shadow-2xs sticky top-0">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-3">
-          <button type="button" onclick="backToWelcomePage()"
-            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/80 hover:bg-white text-slate-700 border border-white shadow-2xs transition">
-            ← Beranda
-          </button>
-          <div class="hidden sm:flex items-center gap-3">
-            <div class="glass-icon-orb w-10 h-10 rounded-2xl text-brand-700 font-extrabold text-base">
-              Q
-            </div>
-            <div>
-              <span class="font-extrabold text-slate-900 tracking-tight block leading-none">QuizzAm</span>
-              <span class="text-[11px] text-slate-500 font-semibold">Studio Sumber Materi Liquid Glass</span>
-            </div>
-          </div>
+  <!-- Custom Confirmation Modal -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md">
+    <div class="liquid-glass-dark rounded-3xl max-w-md w-full p-6 sm:p-7 border border-white/20 shadow-2xl transform transition-all">
+      <div class="flex items-start gap-3.5">
+        <div id="modal-icon" class="w-11 h-11 rounded-2xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-300 shrink-0 text-xl">
+          ✦
         </div>
-        <button type="button" onclick="loadDemoData()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-100/90 to-amber-50/90 text-amber-900 border border-white hover:brightness-105 transition shadow-sm">
-          <span class="glass-icon-orb glass-icon-amber w-6 h-6 rounded-lg text-xs">⚡</span>
-          <span>Isi Materi Contoh (Demo)</span>
+        <div class="flex-1">
+          <h3 id="modal-title" class="text-lg font-bold text-white">Konfirmasi</h3>
+          <p id="modal-message" class="mt-1.5 text-sm text-slate-300 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="mt-6 flex items-center justify-end gap-3">
+        <button id="modal-cancel-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition">
+          Batal
+        </button>
+        <button id="modal-confirm-btn" type="button" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-950 bg-gradient-to-r from-sky-400 to-cyan-300 hover:from-sky-300 hover:to-cyan-200 shadow-lg shadow-sky-500/25 transition">
+          Ya, Lanjutkan
         </button>
       </div>
-    </header>
+    </div>
+  </div>
 
-    <main class="relative z-10 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 flex-1">
-      <div class="text-center max-w-2xl mx-auto mb-8">
-        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full liquid-glass-subtle text-brand-700 text-xs font-bold mb-3.5">
-          <span class="glass-icon-orb w-5 h-5 rounded-full text-[11px]">✨</span>
-          <span>Konfigurasi Sumber Materi & Kisi-Kisi</span>
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 px-4 sm:px-6 pt-3 pb-2">
+    <nav class="max-w-7xl mx-auto liquid-glass-dark rounded-2xl px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Logo -->
+      <button type="button" onclick="handleHomeNavigation()" class="flex items-center gap-3 text-left group focus:outline-none">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 via-cyan-300 to-indigo-500 p-[1px] shadow-lg shadow-sky-500/20 group-hover:scale-105 transition-transform">
+          <div class="w-full h-full rounded-[11px] bg-slate-950/85 flex items-center justify-center">
+            <svg class="w-5 h-5 text-sky-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
         </div>
-        <h1 class="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-2.5">
-          Bangun Ruang Latihan <span class="bg-gradient-to-r from-brand-600 to-indigo-500 bg-clip-text text-transparent">QuizzAm</span>
-        </h1>
-        <p class="text-sm sm:text-base text-slate-600">
-          Masukkan mata pelajaran, pilih jumlah paket soal, dan lampirkan foto (maks. 4), file dokumen, atau teks materi Anda.
-        </p>
+        <div>
+          <span class="font-bold text-base sm:text-lg tracking-tight text-white flex items-center gap-1.5">
+            QuizZam <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-400/20 text-sky-300 border border-sky-400/30">AI</span>
+          </span>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Smart Exam & Academic Suite</p>
+        </div>
+      </button>
+
+      <!-- Nav Pills -->
+      <div id="top-nav-menu" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full py-0.5">
+        <button type="button" data-nav="landing" onclick="handleHomeNavigation()" class="nav-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">
+          Beranda
+        </button>
+        <button type="button" data-nav="generator" onclick="navigateTo('generator')" class="nav-pill exam-hide-menu px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">
+          Pembuat Soal AI
+        </button>
+        <button type="button" data-nav="flashcards" onclick="navigateTo('flashcards')" class="nav-pill exam-hide-menu px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">
+          Flashcard Hafalan
+        </button>
+        <button type="button" data-nav="calculator" onclick="navigateTo('calculator')" class="nav-pill exam-hide-menu px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">
+          Hitung Nilai
+        </button>
+        <button type="button" data-nav="game" onclick="navigateTo('game')" class="nav-pill exam-hide-menu px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition whitespace-nowrap">
+          Refreshing Game
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-16">
+
+    <!-- ========================================================================
+         1. HALAMAN UTAMA (LANDING PAGE)
+         ======================================================================== -->
+    <section id="view-landing" class="view-section">
+      <!-- Hero Banner -->
+      <div class="liquid-glass rounded-3xl p-7 sm:p-12 mt-2 relative overflow-hidden">
+        <div class="absolute -right-16 -top-16 w-72 h-72 rounded-full bg-sky-400/15 blur-3xl pointer-events-none"></div>
+        <div class="absolute -left-16 -bottom-16 w-72 h-72 rounded-full bg-purple-500/15 blur-3xl pointer-events-none"></div>
+
+        <div class="max-w-3xl relative z-10">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-medium text-sky-200 mb-5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Asisten Belajar Cerdas • Liquid Glass Experience
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.15]">
+            Ubah Materi Belajar Menjadi <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-cyan-200 to-indigo-300">50 Soal Ujian Interaktif</span> dalam Sekejap.
+          </h1>
+          <p class="mt-4 text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl">
+            Unggah catatan, PDF, dokumen Word, atau foto halaman buku—AI menyusun paket evaluasi lengkap 5 tipe soal, dilengkapi kalkulator nilai rata-rata dan mini-game penyegar fokus.
+          </p>
+
+          <div class="mt-7 flex flex-wrap items-center gap-3.5">
+            <button type="button" onclick="navigateTo('generator')" class="px-6 py-3.5 rounded-2xl font-semibold text-sm sm:text-base text-slate-950 bg-gradient-to-r from-sky-400 via-cyan-300 to-teal-300 hover:brightness-110 shadow-lg shadow-sky-500/25 transition flex items-center gap-2">
+              <span>Mulai Buat 50 Soal</span>
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </button>
+            <button type="button" onclick="navigateTo('flashcards')" class="px-5 py-3.5 rounded-2xl font-semibold text-sm sm:text-base text-amber-100 bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/30 transition flex items-center gap-2">
+              <span>🗂️ Flashcard Hafalan</span>
+            </button>
+            <button type="button" onclick="launchDemoExamDirectly()" class="px-5 py-3.5 rounded-2xl font-semibold text-sm sm:text-base text-white bg-white/10 hover:bg-white/15 border border-white/20 transition">
+              Coba Demo 50 Soal Langsung
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div class="liquid-glass rounded-[2rem] p-6 sm:p-9 space-y-7">
-        <!-- Identitas Mata Pelajaran -->
-        <div class="liquid-glass-subtle rounded-2xl p-4 sm:p-5">
-          <label for="input-subject" class="flex items-center gap-2.5 text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2.5">
-            <span class="glass-icon-orb w-7 h-7 rounded-xl text-sm">📘</span>
-            <span>Mata Pelajaran / Topik Kuis</span>
-          </label>
-          <input type="text" id="input-subject" placeholder="Contoh: Biologi — Struktur & Fungsi Sel"
-            class="w-full px-4 py-3.5 rounded-xl bg-white/85 border border-white shadow-inner text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition" />
+      <!-- 4 Main Feature Cards -->
+      <div class="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Card 1: Tools Pembuat Soal Otomatis -->
+        <div onclick="navigateTo('generator')" role="button" tabindex="0" onkeydown="if(event.key==='Enter') navigateTo('generator')" class="liquid-glass liquid-card-hover rounded-3xl p-6 flex flex-col justify-between cursor-pointer group relative overflow-hidden">
+          <div class="absolute top-0 right-0 px-3 py-1 rounded-bl-2xl bg-gradient-to-r from-sky-400/25 to-indigo-400/25 border-b border-l border-white/15 text-[10px] font-bold uppercase tracking-wider text-sky-200">
+            Fitur Utama
+          </div>
+          <div>
+            <div class="w-13 h-13 w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-400/25 to-cyan-400/10 border border-sky-300/30 flex items-center justify-center text-sky-300 mb-4 group-hover:scale-105 transition-transform">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+              </svg>
+            </div>
+            <h2 class="text-lg font-bold text-white group-hover:text-sky-300 transition-colors">
+              Pembuat Soal Otomatis
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Olah teks, PDF, DOCX, maupun foto catatan menjadi <strong>50 soal ujian baru</strong> (PG, Menjodohkan, B-S, Isian, & Esai) dengan Mode Latihan dan Simulasi.
+            </p>
+            <ul class="mt-3.5 space-y-1.5 text-xs text-slate-300">
+              <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> 5 Kategori Evaluasi (No. 1–50)</li>
+              <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> Ekstraksi PDF, Word & Gambar</li>
+            </ul>
+          </div>
+          <div class="mt-5 pt-3.5 border-t border-white/10 flex items-center justify-between text-xs sm:text-sm font-semibold text-sky-300">
+            <span>Buka Generator Soal</span>
+            <span class="group-hover:translate-x-1 transition-transform">→</span>
+          </div>
         </div>
 
-        <!-- Area Input Sumber Materi -->
-        <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <label for="input-material" class="flex items-center gap-2.5 text-xs font-extrabold uppercase tracking-wider text-slate-600">
-              <span class="glass-icon-orb w-7 h-7 rounded-xl text-sm">🧠</span>
-              <span>Sumber Materi / Kisi-Kisi / Foto / File Dokumen</span>
-            </label>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="copyJsonPromptTemplate()"
-                class="text-xs font-bold text-brand-700 hover:text-brand-900 bg-white/80 hover:bg-white border border-white px-3 py-1.5 rounded-xl shadow-2xs transition">
-                📋 Salin Prompt Generator JSON
-              </button>
-              <button type="button" onclick="clearMaterialInput()"
-                class="text-xs font-bold text-slate-500 hover:text-rose-600 bg-white/60 hover:bg-white/90 px-2.5 py-1.5 rounded-xl transition">
-                Kosongkan
-              </button>
-            </div>
+        <!-- Card 2: Flashcard Generator (Metode Menghafal) -->
+        <div onclick="navigateTo('flashcards')" role="button" tabindex="0" onkeydown="if(event.key==='Enter') navigateTo('flashcards')" class="liquid-glass liquid-card-hover rounded-3xl p-6 flex flex-col justify-between cursor-pointer group relative overflow-hidden">
+          <div class="absolute top-0 right-0 px-3 py-1 rounded-bl-2xl bg-gradient-to-r from-amber-400/25 to-orange-400/25 border-b border-l border-white/15 text-[10px] font-bold uppercase tracking-wider text-amber-200">
+            Active Recall
           </div>
-
-          <div class="liquid-glass-subtle rounded-2xl p-4 mb-4 text-xs text-slate-600 space-y-1.5">
-            <p class="font-bold text-slate-800 flex items-center gap-1.5">
-              <span>💎</span>
-              <span>Pilih Salah Satu atau Kombinasikan Sumber Materi:</span>
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400/25 to-orange-400/10 border border-amber-300/30 flex items-center justify-center text-amber-300 mb-4 group-hover:scale-105 transition-transform">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+              </svg>
+            </div>
+            <h2 class="text-lg font-bold text-white group-hover:text-amber-300 transition-colors">
+              Flashcard Generator
+            </h2>
+            <p class="mt-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Ubah ringkasan materi, rumus, atau kosakata menjadi kartu hafalan bolak-balik 3D dengan metode <strong>Active Recall</strong> & pengulangan kartu belum hafal.
             </p>
-            <ul class="list-disc list-inside space-y-1 text-slate-600">
-              <li><strong>Opsi 1 — Unggah Foto Materi (Maksimal 4 Foto):</strong> Bebas unggah 1 hingga 4 foto halaman buku atau catatan (JPG, PNG, WEBP) untuk dipindai otomatis oleh AI.</li>
-              <li><strong>Opsi 2 — Unggah File Dokumen
+            <ul class="mt-3.5 space-y-1.5 text-xs text-slate-300">
+              <li class="flex items-center gap-2"><span class="text-amber-400">✓</span> Kartu Bolak-Balik 3D + Hint</li>
+              <li class="flex items-center gap-2"><span class="text-amber-400">✓</span> Filter Fokus Kartu Belum Hafal</li>
+            </ul>
+          </div>
+          <div class="mt-5 pt-3.5 border-t border-white/10 flex items-center justify-between text-xs sm:text-sm font-semibold text-amber-300">
+            <span>Mulai Menghafal</span>
+            <span class="group-hover:translate-x-1 transition-transform">→</span>
+          </div>
+        </div>
+
+        <!-- Card 3: Tools Penghitung Nilai Rata-Rata -->
+        <div onclick="navigateTo('calculator')" role="button" tabindex="0" onkeydown="if(event.key==='Enter') navigateTo('calculator')" class="liquid-glass liquid-card-hover rounded-3xl p-6 flex flex-col justify-between
