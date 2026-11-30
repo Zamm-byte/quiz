@@ -37,6 +37,9 @@ module.exports = async function handler(req, res) {
 
     const result = await response.text();
 
+console.log("Gemini status:", response.status);
+console.log("Gemini response:", result);
+
     return res.status(response.status).send(result);
 
   } catch (error) {
