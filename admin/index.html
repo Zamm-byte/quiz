@@ -1,0 +1,136 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuizZam AI - Admin</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+    }
+    .container { max-width: 700px; margin: 50px auto; }
+    h1 { margin-bottom: 8px; }
+    p { color: #94a3b8; }
+    .panel {
+      background: #1e293b;
+      padding: 24px;
+      border-radius: 16px;
+      margin-top: 24px;
+    }
+    input, button {
+      width: 100%;
+      padding: 14px;
+      border-radius: 8px;
+      border: 0;
+      margin-top: 12px;
+      font-size: 16px;
+    }
+    input { background: #334155; color: white; }
+    button {
+      background: #6366f1;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .stat {
+      background: #334155;
+      padding: 20px;
+      border-radius: 12px;
+    }
+    .number { font-size: 32px; font-weight: bold; margin-top: 10px; }
+    #dashboard { display: none; }
+    #message { color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>QuizZam AI Admin</h1>
+    <p>Panel pemantauan penggunaan AI</p>
+
+    <section class="panel" id="login">
+      <h2>Login Admin</h2>
+      <input id="password" type="password" placeholder="Masukkan password admin">
+      <button onclick="loginAdmin()">Login</button>
+      <p id="message"></p>
+    </section>
+
+    <section class="panel" id="dashboard">
+      <h2>Dashboard</h2>
+      <div class="stats">
+        <div class="stat">
+          Total permintaan AI
+          <div class="number" id="total">0</div>
+        </div>
+        <div class="stat">
+          Permintaan hari ini
+          <div class="number" id="today">0</div>
+        </div>
+      </div>
+      <button onclick="loadStats()">Refresh Statistik</button>
+      <p id="status"></p>
+    </section>
+  </main>
+
+  <script>
+    async function loginAdmin() {
+      const password = document.getElementById("password").value;
+      const message = document.getElementById("message");
+      message.textContent = "Memeriksa password...";
+
+      try {
+        const response = await fetch("/api/admin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          message.textContent = data.error || "Login gagal";
+          return;
+        }
+
+        document.getElementById("login").style.display = "none";
+        document.getElementById("dashboard").style.display = "block";
+        loadStats();
+      } catch (error) {
+        message.textContent = "Gagal terhubung ke server";
+      }
+    }
+
+    async function loadStats() {
+      const status = document.getElementById("status");
+      status.textContent = "Memuat statistik...";
+
+      try {
+        const response = await fetch("/api/admin");
+        const data = await response.json();
+
+        if (!response.ok) {
+          status.textContent = data.error || "Gagal mengambil statistik";
+          return;
+        }
+
+        document.getElementById("total").textContent = data.totalRequests;
+        document.getElementById("today").textContent = data.todayRequests;
+        status.textContent = "Statistik berhasil diperbarui.";
+      } catch (error) {
+        status.textContent = "Gagal terhubung ke server.";
+      }
+    }
+  </script>
+</body>
+</html>
