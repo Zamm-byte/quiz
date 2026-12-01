@@ -172,7 +172,6 @@ async function releaseGeminiKey(selected, requestId) {
       requestId
     ]);
   } catch (error) {
-    // Lease akan kedaluwarsa otomatis.
     console.error("Gagal melepas slot Redis");
   }
 }
@@ -317,7 +316,6 @@ function extractBackupText(result) {
     }
   }
 
-  // Format alternatif
   const alternatives = [
     choice?.text,
     result?.output_text,
@@ -330,7 +328,6 @@ function extractBackupText(result) {
     }
   }
 
-  // Catat struktur, bukan isi respons.
   console.error(
     "BangunWeb response shape:",
     JSON.stringify({
@@ -379,17 +376,20 @@ function convertToGeminiResponse(result) {
 }
 
 // ============================================
-// BANGUNWEB FALLBACK
+// BANGUNWEB FALLBACK - FIXED
 // ============================================
 
 async function useBangunWeb(payload) {
   const messages = convertToOpenAIMessages(payload);
   const generation = payload.generationConfig || {};
 
+  const requestedTokens =
+    Number(generation.maxOutputTokens) || 4096;
+
   const backupPayload = {
     model: BANGUNWEB_MODEL,
     messages,
-    max_tokens: generation.maxOutputTokens || 4096,
+    max_tokens: Math.max(requestedTokens, 8192),
     temperature: generation.temperature ?? 0.7,
     top_p: generation.topP ?? 1
   };
@@ -400,39 +400,72 @@ async function useBangunWeb(payload) {
     };
   }
 
-  const response = await fetch(
-    "https://router.bangunweb.com/v1/chat/completions",
-    {
-      method: "POST",
-      headers: {
-        Authorization:
-          "Bearer " + process.env.BANGUNWEB_API_KEY,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(backupPayload)
+  async function sendBackupRequest() {
+    const response = await fetch(
+      "https://router.bangunweb.com/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          Authorization:
+            "Bearer " + process.env.BANGUNWEB_API_KEY,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(backupPayload)
+      }
+    );
+
+    const raw = await response.text();
+
+    if (!response.ok) {
+      console.error(
+        "BangunWeb HTTP error:",
+        response.status
+      );
+
+      throw new Error(
+        "BangunWeb request gagal: HTTP " + response.status
+      );
     }
-  );
 
-  const raw = await response.text();
+    let result;
 
-  if (!response.ok) {
-    console.error(
-      "BangunWeb HTTP error:",
-      response.status
-    );
+    try {
+      result = JSON.parse(raw);
+    } catch {
+      throw new Error(
+        "Respons BangunWeb bukan JSON yang valid"
+      );
+    }
 
-    throw new Error(
-      "BangunWeb request gagal: HTTP " + response.status
-    );
+    return result;
   }
 
-  let result;
+  let result = await sendBackupRequest();
 
-  try {
-    result = JSON.parse(raw);
-  } catch {
+  // Coba ulang jika output terpotong karena batas token.
+  if (result?.choices?.[0]?.finish_reason === "length") {
+    const previousLimit = backupPayload.max_tokens;
+    const retryLimit = Math.min(previousLimit * 2, 16384);
+
+    if (retryLimit > previousLimit) {
+      console.warn(
+        "BangunWeb output terpotong. Mencoba ulang dengan max_tokens:",
+        retryLimit
+      );
+
+      backupPayload.max_tokens = retryLimit;
+      result = await sendBackupRequest();
+    }
+  }
+
+  if (result?.choices?.[0]?.finish_reason === "length") {
+    console.error(
+      "BangunWeb masih mencapai batas token output:",
+      result?.usage?.completion_tokens || 0
+    );
+
     throw new Error(
-      "Respons BangunWeb bukan JSON yang valid"
+      "Respons BangunWeb terpotong karena batas token. Coba kurangi jumlah soal atau panjang materi."
     );
   }
 
@@ -651,8 +684,6 @@ module.exports = async function handler(req, res) {
             "seconds"
           );
 
-          // Key lain berada di project yang sama.
-          // Jangan membuang request untuk mencoba semuanya.
           useFallback = true;
           break;
         }
@@ -661,7 +692,6 @@ module.exports = async function handler(req, res) {
           response.status === 401 ||
           response.status === 403
         ) {
-          // Coba key lain untuk kemungkinan masalah key.
           continue;
         }
 
@@ -672,8 +702,6 @@ module.exports = async function handler(req, res) {
           continue;
         }
 
-        // Error request seperti 400 tidak akan
-        // diperbaiki dengan mengganti API key.
         return res.status(response.status).send(
           responseText
         );
