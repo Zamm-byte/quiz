@@ -402,7 +402,7 @@ async function useBangunWeb(payload) {
 
   async function sendBackupRequest() {
     const response = await fetch(
-      "https://router.bangunweb.com/v1/chat/completions",
+      "https://router-cf.bangunweb.com/v1/chat/completions",
       {
         method: "POST",
         headers: {
