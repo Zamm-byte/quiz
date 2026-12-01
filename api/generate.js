@@ -1,7 +1,200 @@
 
 const crypto = require("crypto");
 
-// Ubah format Gemini menjadi format OpenAI
+// ============================================
+// QUIZZAM AI - GEMINI SMART KEY LOAD BALANCER
+// ============================================
+
+const GEMINI_MODEL =
+  process.env.GEMINI_MODEL || "gemini-3-flash-preview";
+
+const BANGUNWEB_MODEL =
+  process.env.BANGUNWEB_MODEL || "bw-swift";
+
+const COOLDOWN_SECONDS = 60;
+const LEASE_SECONDS = 180;
+
+// ============================================
+// REDIS HELPER
+// ============================================
+
+async function redisCommand(commands) {
+  const response = await fetch(
+    process.env.UPSTASH_REDIS_REST_URL,
+    {
+      method: "POST",
+      headers: {
+        Authorization:
+          "Bearer " + process.env.UPSTASH_REDIS_REST_TOKEN,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(commands)
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok || data.error) {
+    throw new Error("Redis command failed");
+  }
+
+  return data.result;
+}
+
+// ============================================
+// GEMINI KEY POOL
+// ============================================
+
+function getGeminiKeys() {
+  return [
+    process.env.GEMINI_API_KEY_1,
+    process.env.GEMINI_API_KEY_2,
+    process.env.GEMINI_API_KEY_3,
+    process.env.GEMINI_API_KEY_4,
+    process.env.GEMINI_API_KEY_5
+  ]
+    .map((key, index) => ({
+      id: "key" + (index + 1),
+      key
+    }))
+    .filter(item => item.key);
+}
+
+// ============================================
+// ATOMIC LOAD BALANCER
+// Memilih key dengan request aktif terendah.
+// Redis Lua menjamin pemilihan secara atomik.
+// ============================================
+
+async function acquireGeminiKey(keys, requestId) {
+  if (!keys.length) return null;
+
+  const now = Math.floor(Date.now() / 1000);
+  const expires = now + LEASE_SECONDS;
+
+  const script = `
+    local n = #KEYS - 2
+    local now = tonumber(ARGV[1])
+    local expires = tonumber(ARGV[2])
+    local requestId = ARGV[3]
+
+    local best = 0
+    local minimum = math.huge
+
+    local cursor = redis.call("INCR", KEYS[2])
+
+    for offset = 0, n - 1 do
+      local i = ((cursor + offset - 1) % n) + 1
+      local id = ARGV[3 + i]
+
+      local cooldown = tonumber(
+        redis.call("HGET", KEYS[1], id) or "0"
+      )
+
+      if cooldown <= now then
+        local activeKey = KEYS[2 + i]
+
+        redis.call(
+          "ZREMRANGEBYSCORE",
+          activeKey,
+          "-inf",
+          now
+        )
+
+        local active = redis.call("ZCARD", activeKey)
+
+        if active < minimum then
+          minimum = active
+          best = i
+        end
+      end
+    end
+
+    if best == 0 then
+      return 0
+    end
+
+    redis.call(
+      "ZADD",
+      KEYS[2 + best],
+      expires,
+      requestId
+    )
+
+    return best
+  `;
+
+  const redisKeys = [
+    "quizzam:lb:cooldown",
+    "quizzam:lb:cursor",
+    ...keys.map(item => "quizzam:lb:active:" + item.id)
+  ];
+
+  const result = await redisCommand([
+    "EVAL",
+    script,
+    String(redisKeys.length),
+    ...redisKeys,
+    String(now),
+    String(expires),
+    requestId,
+    ...keys.map(item => item.id)
+  ]);
+
+  const index = Number(result);
+
+  if (!Number.isInteger(index) || index <= 0) {
+    return null;
+  }
+
+  return {
+    ...keys[index - 1],
+    activeRedisKey:
+      "quizzam:lb:active:" + keys[index - 1].id
+  };
+}
+
+// ============================================
+// RELEASE REQUEST SLOT
+// ============================================
+
+async function releaseGeminiKey(selected, requestId) {
+  if (!selected) return;
+
+  const script = `
+    redis.call("ZREM", KEYS[1], ARGV[1])
+    return 1
+  `;
+
+  await redisCommand([
+    "EVAL",
+    script,
+    "1",
+    selected.activeRedisKey,
+    requestId
+  ]);
+}
+
+// ============================================
+// COOLDOWN KEY
+// ============================================
+
+async function cooldownGeminiKey(id) {
+  const until =
+    Math.floor(Date.now() / 1000) + COOLDOWN_SECONDS;
+
+  await redisCommand([
+    "HSET",
+    "quizzam:lb:cooldown",
+    id,
+    String(until)
+  ]);
+}
+
+// ============================================
+// CONVERT GEMINI -> OPENAI
+// ============================================
+
 function convertToOpenAIMessages(payload) {
   const messages = [];
 
@@ -15,28 +208,39 @@ function convertToOpenAIMessages(payload) {
   }
 
   for (const item of payload.contents || []) {
-    const role = item.role === "model" ? "assistant" : "user";
+    const role =
+      item.role === "model" ? "assistant" : "user";
 
-    const parts = (item.parts || []).map(part => {
-      if (part.text) {
-        return { type: "text", text: part.text };
-      }
+    const parts = (item.parts || [])
+      .map(part => {
+        if (part.text) {
+          return {
+            type: "text",
+            text: part.text
+          };
+        }
 
-      if (part.inline_data || part.inlineData) {
-        const data = part.inline_data || part.inlineData;
-        return {
-          type: "image_url",
-          image_url: {
-            url: `data:${data.mime_type || data.mimeType};base64,${data.data}`
-          }
-        };
-      }
+        if (part.inline_data || part.inlineData) {
+          const data =
+            part.inline_data || part.inlineData;
 
-      return null;
-    }).filter(Boolean);
+          return {
+            type: "image_url",
+            image_url: {
+              url:
+                `data:${data.mime_type || data.mimeType};base64,${data.data}`
+            }
+          };
+        }
 
-    const content = parts.every(p => p.type === "text")
-      ? parts.map(p => p.text).join("\n")
+        return null;
+      })
+      .filter(Boolean);
+
+    const content = parts.every(
+      part => part.type === "text"
+    )
+      ? parts.map(part => part.text).join("\n")
       : parts;
 
     messages.push({ role, content });
@@ -45,36 +249,54 @@ function convertToOpenAIMessages(payload) {
   return messages;
 }
 
-// Ubah respons OpenAI menjadi format Gemini
+// ============================================
+// CONVERT OPENAI -> GEMINI
+// ============================================
+
 function convertToGeminiResponse(result) {
-  const choice = result.choices?.[0];
+  const choice = result?.choices?.[0];
   const content = choice?.message?.content;
 
-  const text = typeof content === "string"
-    ? content
-    : Array.isArray(content)
-      ? content.map(item => item.text || "").join("")
-      : "";
+  const text =
+    typeof content === "string"
+      ? content
+      : Array.isArray(content)
+        ? content
+            .filter(item => item.type === "text" || item.text)
+            .map(item => item.text || "")
+            .join("")
+        : "";
 
-  if (!choice || !text) {
-    throw new Error("Respons model cadangan tidak valid");
+  if (!text.trim()) {
+    throw new Error(
+      "BangunWeb tidak mengembalikan konten teks yang valid"
+    );
   }
 
   return {
-    candidates: [{
-      content: {
-        role: "model",
-        parts: [{ text }]
-      },
-      finishReason: "STOP"
-    }],
+    candidates: [
+      {
+        content: {
+          role: "model",
+          parts: [{ text }]
+        },
+        finishReason: "STOP"
+      }
+    ],
     usageMetadata: {
-      promptTokenCount: result.usage?.prompt_tokens || 0,
-      candidatesTokenCount: result.usage?.completion_tokens || 0,
-      totalTokenCount: result.usage?.total_tokens || 0
+      promptTokenCount:
+        result.usage?.prompt_tokens || 0,
+      candidatesTokenCount:
+        result.usage?.completion_tokens || 0,
+      totalTokenCount:
+        result.usage?.total_tokens || 0
     }
   };
 }
+
+// ============================================
+// MAIN HANDLER
+// ============================================
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
@@ -83,20 +305,26 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
-  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
-  const backupKey = process.env.BANGUNWEB_API_KEY;
+  const redisUrl =
+    process.env.UPSTASH_REDIS_REST_URL;
 
-  if (!apiKey || !backupKey) {
+  const redisToken =
+    process.env.UPSTASH_REDIS_REST_TOKEN;
+
+  const backupKey =
+    process.env.BANGUNWEB_API_KEY;
+
+  const geminiKeys = getGeminiKeys();
+
+  if (!redisUrl || !redisToken || !backupKey) {
     return res.status(500).json({
-      error: "Konfigurasi API AI belum lengkap"
+      error: "Konfigurasi server belum lengkap"
     });
   }
 
-  if (!redisUrl || !redisToken) {
+  if (!geminiKeys.length) {
     return res.status(500).json({
-      error: "Koneksi Redis belum dikonfigurasi"
+      error: "Tidak ada Gemini API key aktif"
     });
   }
 
@@ -109,12 +337,18 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    // Identifikasi IP pengunjung
+    // ========================================
+    // RATE LIMIT REDIS
+    // ========================================
+
     const realIp = req.headers["x-real-ip"];
     const forwarded = req.headers["x-forwarded-for"];
 
-    const ip = realIp ||
-      (forwarded ? forwarded.split(",").pop().trim() : "");
+    const ip =
+      realIp ||
+      (forwarded
+        ? forwarded.split(",")[0].trim()
+        : "");
 
     if (!ip) {
       return res.status(503).json({
@@ -122,7 +356,6 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    // Hash IP
     const ipHash = crypto
       .createHash("sha256")
       .update(ip)
@@ -130,8 +363,7 @@ module.exports = async function handler(req, res) {
 
     const redisKey = "quizzam:limit:" + ipHash;
 
-    // Redis rate limit
-    const script = `
+    const rateScript = `
       local count = redis.call("INCR", KEYS[1])
 
       if count == 1 then
@@ -141,7 +373,9 @@ module.exports = async function handler(req, res) {
       if count <= 10 then
         redis.call("INCR", "quizzam:stats:total")
 
-        local dailyKey = "quizzam:stats:daily:" .. ARGV[2]
+        local dailyKey =
+          "quizzam:stats:daily:" .. ARGV[2]
+
         local daily = redis.call("INCR", dailyKey)
 
         if daily == 1 then
@@ -152,30 +386,16 @@ module.exports = async function handler(req, res) {
       return count
     `;
 
-    const redisResponse = await fetch(redisUrl, {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + redisToken,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify([
+    const count = Number(
+      await redisCommand([
         "EVAL",
-        script,
+        rateScript,
         "1",
         redisKey,
         "3600",
         new Date().toISOString().slice(0, 10)
       ])
-    });
-
-    const redisText = await redisResponse.text();
-    const redisResult = JSON.parse(redisText);
-
-    if (!redisResponse.ok || redisResult.error) {
-      throw new Error("Redis gagal memproses batas penggunaan");
-    }
-
-    const count = Number(redisResult.result);
+    );
 
     if (!Number.isFinite(count)) {
       throw new Error("Hasil Redis tidak valid");
@@ -183,117 +403,191 @@ module.exports = async function handler(req, res) {
 
     if (count > 10) {
       return res.status(429).json({
-        error: "Batas penggunaan AI tercapai. Coba lagi satu jam kemudian."
+        error:
+          "Batas penggunaan AI tercapai. Coba lagi satu jam kemudian."
       });
     }
 
-    // =================================
-    // 1. COBA GEMINI SEBAGAI AI UTAMA
-    // =================================
+    // ========================================
+    // GEMINI SMART LOAD BALANCER
+    // ========================================
 
-    const geminiUrl =
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=" +
-      encodeURIComponent(apiKey);
+    const requestId = crypto.randomUUID();
+
+    const pendingKeys = [...geminiKeys];
 
     let geminiStatus = null;
-    let shouldFallback = false;
 
-    try {
-      const geminiResponse = await fetch(geminiUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(payload)
-      });
-
-      geminiStatus = geminiResponse.status;
-
-      if (geminiResponse.ok) {
-        const result = await geminiResponse.text();
-
-        console.log("AI utama berhasil:", geminiStatus);
-
-        return res.status(200).send(result);
-      }
-
-      // Fallback untuk limit atau gangguan server
-      shouldFallback =
-        geminiStatus === 408 ||
-        geminiStatus === 429 ||
-        geminiStatus >= 500;
-
-      if (!shouldFallback) {
-        const errorText = await geminiResponse.text();
-
-        console.error("Gemini request error:", geminiStatus);
-
-        return res.status(geminiStatus).send(errorText);
-      }
-
-      console.log("Gemini gagal, mencoba AI cadangan:", geminiStatus);
-
-    } catch (error) {
-      shouldFallback = true;
-      console.error("Gemini connection error:", error.message);
-    }
-
-    // =================================
-    // 2. COBA BANGUNWEB SEBAGAI CADANGAN
-    // =================================
-
-    if (shouldFallback) {
-      const messages = convertToOpenAIMessages(payload);
-      const generation = payload.generationConfig || {};
-
-      const backupPayload = {
-        model: "bw-swift",
-        messages,
-        max_tokens: generation.maxOutputTokens || 4096,
-        temperature: generation.temperature ?? 0.7,
-        top_p: generation.topP ?? 1
-      };
-
-      if (generation.responseMimeType === "application/json") {
-        backupPayload.response_format = {
-          type: "json_object"
-        };
-      }
-
-      const backupResponse = await fetch(
-        "https://router.bangunweb.com/v1/chat/completions",
-        {
-          method: "POST",
-          headers: {
-            "Authorization": "Bearer " + backupKey,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(backupPayload)
-        }
+    while (pendingKeys.length > 0) {
+      const selected = await acquireGeminiKey(
+        pendingKeys,
+        requestId
       );
 
-      const backupText = await backupResponse.text();
-
-      if (!backupResponse.ok) {
-        console.error("BangunWeb error:", backupResponse.status);
-
-        return res.status(502).json({
-          error: "AI utama dan AI cadangan gagal memproses permintaan",
-          primaryStatus: geminiStatus,
-          backupStatus: backupResponse.status
-        });
+      // Semua key sedang cooldown
+      if (!selected) {
+        console.log("Semua Gemini key sedang tidak tersedia");
+        break;
       }
 
-      const backupResult = JSON.parse(backupText);
-      const geminiFormat = convertToGeminiResponse(backupResult);
+      const selectedIndex = pendingKeys.findIndex(
+        item => item.id === selected.id
+      );
 
-      console.log("AI cadangan berhasil digunakan");
+      if (selectedIndex !== -1) {
+        pendingKeys.splice(selectedIndex, 1);
+      }
 
-      return res.status(200).json(geminiFormat);
+      try {
+        console.log(
+          "Mencoba Gemini:",
+          selected.id
+        );
+
+        const geminiUrl =
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(selected.key)}`;
+
+        const response = await fetch(geminiUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        geminiStatus = response.status;
+
+        const responseText = await response.text();
+
+        if (response.ok) {
+          console.log(
+            "Gemini berhasil:",
+            selected.id
+          );
+
+          return res.status(200).send(responseText);
+        }
+
+        console.error(
+          "Gemini gagal:",
+          selected.id,
+          response.status
+        );
+
+        if (response.status === 429) {
+          await cooldownGeminiKey(selected.id);
+        }
+
+        const retryable =
+          response.status === 408 ||
+          response.status === 429 ||
+          response.status === 401 ||
+          response.status === 403 ||
+          response.status >= 500;
+
+        if (!retryable) {
+          return res.status(response.status).send(
+            responseText
+          );
+        }
+
+      } catch (error) {
+        console.error(
+          "Gemini connection error:",
+          error.message
+        );
+
+      } finally {
+        // Slot selalu dilepaskan setelah request selesai.
+        await releaseGeminiKey(
+          selected,
+          requestId
+        );
+      }
     }
 
+    // ========================================
+    // BANGUNWEB FALLBACK
+    // ========================================
+
+    console.log(
+      "Semua Gemini key gagal. Menggunakan BangunWeb."
+    );
+
+    const messages =
+      convertToOpenAIMessages(payload);
+
+    const generation =
+      payload.generationConfig || {};
+
+    const backupPayload = {
+      model: BANGUNWEB_MODEL,
+      messages,
+      max_tokens:
+        generation.maxOutputTokens || 4096,
+      temperature:
+        generation.temperature ?? 0.7,
+      top_p:
+        generation.topP ?? 1
+    };
+
+    if (
+      generation.responseMimeType === "application/json"
+    ) {
+      backupPayload.response_format = {
+        type: "json_object"
+      };
+    }
+
+    const backupResponse = await fetch(
+      "https://router.bangunweb.com/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + backupKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(backupPayload)
+      }
+    );
+
+    const backupText = await backupResponse.text();
+
+    if (!backupResponse.ok) {
+      console.error(
+        "BangunWeb error:",
+        backupResponse.status
+      );
+
+      return res.status(502).json({
+        error: "Gemini dan BangunWeb gagal",
+        primaryStatus: geminiStatus,
+        backupStatus: backupResponse.status
+      });
+    }
+
+    let backupResult;
+
+    try {
+      backupResult = JSON.parse(backupText);
+    } catch {
+      throw new Error(
+        "Respons BangunWeb bukan JSON yang valid"
+      );
+    }
+
+    const geminiFormat =
+      convertToGeminiResponse(backupResult);
+
+    console.log("BangunWeb fallback berhasil");
+
+    return res.status(200).json(geminiFormat);
+
   } catch (error) {
-    console.error("Server error:", error.message);
+    console.error(
+      "QuizZam AI server error:",
+      error.message
+    );
 
     return res.status(500).json({
       error: "Terjadi kesalahan pada server AI"
