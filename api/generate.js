@@ -2,9 +2,8 @@
 const crypto = require("crypto");
 
 // ============================================
-// QUIZZAM AI BACKEND V3
+// QUIZZAM AI BACKEND V4
 // DKey -> BangunWeb -> Gemini
-// Redis Rate Limit + Gemini Load Balancer
 // ============================================
 
 const DKEY_MODEL =
@@ -67,7 +66,7 @@ function getGeminiKeys() {
 }
 
 // ============================================
-// ATOMIC GEMINI KEY LOAD BALANCER
+// GEMINI LOAD BALANCER
 // ============================================
 
 async function acquireGeminiKey(keys, requestId) {
@@ -182,7 +181,7 @@ async function releaseGeminiKey(selected, requestId) {
 }
 
 // ============================================
-// GEMINI PROJECT COOLDOWN
+// GEMINI COOLDOWN
 // ============================================
 
 async function isProjectCoolingDown() {
@@ -231,7 +230,7 @@ async function setProjectCooldown(seconds) {
 }
 
 // ============================================
-// GEMINI PAYLOAD -> OPENAI MESSAGE FORMAT
+// GEMINI FORMAT -> OPENAI FORMAT
 // ============================================
 
 function convertToOpenAIMessages(payload) {
@@ -289,13 +288,12 @@ function convertToOpenAIMessages(payload) {
 }
 
 // ============================================
-// EXTRACT OPENAI-COMPATIBLE RESPONSE TEXT
+// EXTRACT PROVIDER RESPONSE
 // ============================================
 
 function extractProviderText(result) {
   const choice = result?.choices?.[0];
-  const message = choice?.message;
-  const content = message?.content;
+  const content = choice?.message?.content;
 
   if (typeof content === "string" && content.trim()) {
     return content;
@@ -336,7 +334,7 @@ function extractProviderText(result) {
 }
 
 // ============================================
-// OPENAI RESPONSE -> GEMINI RESPONSE FORMAT
+// OPENAI FORMAT -> GEMINI FORMAT
 // ============================================
 
 function convertToGeminiResponse(result) {
@@ -368,7 +366,7 @@ function convertToGeminiResponse(result) {
 }
 
 // ============================================
-// SHARED OPENAI-COMPATIBLE REQUEST
+// OPENAI-COMPATIBLE REQUEST
 // ============================================
 
 async function sendOpenAICompatibleRequest({
@@ -379,7 +377,9 @@ async function sendOpenAICompatibleRequest({
   providerName
 }) {
   if (!apiKey) {
-    throw new Error(providerName + " API key belum dipasang");
+    throw new Error(
+      providerName + " API key belum dipasang"
+    );
   }
 
   const messages = convertToOpenAIMessages(payload);
@@ -415,13 +415,35 @@ async function sendOpenAICompatibleRequest({
     const raw = await response.text();
 
     if (!response.ok) {
+      let detail = "";
+
+      try {
+        const errorData = JSON.parse(raw);
+
+        detail =
+          errorData?.error?.message ||
+          errorData?.message ||
+          errorData?.error?.code ||
+          "";
+      } catch {
+        detail = raw.slice(0, 500);
+      }
+
+      // Batasi detail log agar tidak membanjiri Runtime Logs.
+      detail = String(detail).slice(0, 500);
+
       console.error(
         providerName + " HTTP error:",
-        response.status
+        response.status,
+        detail || "(server tidak memberikan detail error)"
       );
 
       throw new Error(
-        providerName + " request gagal: HTTP " + response.status
+        providerName +
+        " request gagal: HTTP " +
+        response.status +
+        " - " +
+        (detail || "Tidak ada detail dari server")
       );
     }
 
@@ -557,17 +579,17 @@ async function useGemini(payload, geminiKeys) {
         }
       }
 
-      console.error(
-        "Gemini gagal:",
-        selected.id,
-        response.status
-      );
-
       let errorData = {};
 
       try {
         errorData = JSON.parse(responseText);
       } catch {}
+
+      console.error(
+        "Gemini gagal:",
+        selected.id,
+        response.status
+      );
 
       if (response.status === 429) {
         const cooldown = getRetrySeconds(
@@ -578,19 +600,14 @@ async function useGemini(payload, geminiKeys) {
         await setProjectCooldown(cooldown);
 
         throw new Error(
-          "Gemini terkena rate limit. Cooldown " +
+          "Gemini rate limit. Cooldown " +
           cooldown + " detik"
         );
       }
 
       if (
         response.status === 401 ||
-        response.status === 403
-      ) {
-        continue;
-      }
-
-      if (
+        response.status === 403 ||
         response.status === 408 ||
         response.status >= 500
       ) {
@@ -735,7 +752,8 @@ module.exports = async function handler(req, res) {
 
     if (dkeyKey) {
       try {
-        console.log("TES-DKEY-QUIZZAM-V3-AKTIF");
+        console.log("Mencoba DKey primary.");
+
         const result = await useDKey(payload);
 
         console.log("DKey berhasil.");
