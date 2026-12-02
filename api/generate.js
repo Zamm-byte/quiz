@@ -1,49 +1,39 @@
-
 const crypto = require("crypto");
 
 // ============================================
-// QUIZZAM AI BACKEND V5 - DIAGNOSTIC PATCH
+// QUIZZAM AI BACKEND V6 - DKEY DIAGNOSTICS
 // DKey -> BangunWeb -> Gemini
 // ============================================
 
-const BUILD_ID = "QUIZZAM-V5-DIAG-20261202-A";
-
+const BUILD_ID = "QUIZZAM-V6-DKEY-DIAG-20261202-B";
 console.error("[QUIZZAM BOOT]", BUILD_ID);
 
-const DKEY_MODEL =
-  (process.env.DKEY_MODEL || "dkey/dk/deepseek-v4.1-flash-1017").trim();
-
-const BANGUNWEB_MODEL =
-  (process.env.BANGUNWEB_MODEL || "bw-swift").trim();
-
-const GEMINI_MODEL =
-  (process.env.GEMINI_MODEL || "gemini-3-flash-preview").trim();
+const DKEY_MODEL = (process.env.DKEY_MODEL || "dkey/dk/deepseek-v4.1-flash-1017").trim();
+const BANGUNWEB_MODEL = (process.env.BANGUNWEB_MODEL || "bw-swift").trim();
+const GEMINI_MODEL = (process.env.GEMINI_MODEL || "gemini-3-flash-preview").trim();
 
 const LEASE_SECONDS = 300;
 const DEFAULT_COOLDOWN = 60;
+const MAX_OUTPUT_TOKENS = 16384;
 
 // ============================================
 // REDIS
 // ============================================
 
 async function redisCommand(commands) {
-  const response = await fetch(
-    process.env.UPSTASH_REDIS_REST_URL,
-    {
-      method: "POST",
-      headers: {
-        Authorization:
-          "Bearer " + process.env.UPSTASH_REDIS_REST_TOKEN,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(commands)
-    }
-  );
+  const response = await fetch(process.env.UPSTASH_REDIS_REST_URL, {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + process.env.UPSTASH_REDIS_REST_TOKEN,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(commands)
+  });
 
-  const data = await response.json();
+  const data = await response.json().catch(() => ({}));
 
   if (!response.ok || data.error) {
-    throw new Error("Redis command failed");
+    throw new Error("Redis command failed: " + (data.error || response.status));
   }
 
   return data.result;
@@ -80,6 +70,8 @@ async function acquireGeminiKey(keys, requestId) {
 
   const script = `
     local n = #KEYS - 2
+    if n <= 0 then return 0 end
+
     local now = tonumber(ARGV[1])
     local expires = tonumber(ARGV[2])
     local requestId = ARGV[3]
@@ -117,9 +109,7 @@ async function acquireGeminiKey(keys, requestId) {
       end
     end
 
-    if best == 0 then
-      return 0
-    end
+    if best == 0 then return 0 end
 
     redis.call(
       "ZADD",
@@ -152,7 +142,7 @@ async function acquireGeminiKey(keys, requestId) {
 
   const index = Number(result);
 
-  if (!Number.isInteger(index) || index <= 0) {
+  if (!Number.isInteger(index) || index <= 0 || index > keys.length) {
     return null;
   }
 
@@ -160,8 +150,7 @@ async function acquireGeminiKey(keys, requestId) {
 
   return {
     ...selected,
-    activeRedisKey:
-      "quizzam:lb:active:" + selected.id
+    activeRedisKey: "quizzam:lb:active:" + selected.id
   };
 }
 
@@ -178,8 +167,8 @@ async function releaseGeminiKey(selected, requestId) {
       selected.activeRedisKey,
       requestId
     ]);
-  } catch {
-    console.error("Gagal melepas slot Redis");
+  } catch (error) {
+    console.error("[GEMINI] Gagal melepas slot Redis:", error.message);
   }
 }
 
@@ -188,12 +177,12 @@ async function releaseGeminiKey(selected, requestId) {
 // ============================================
 
 async function isProjectCoolingDown() {
-  const result = await redisCommand([
-    "GET",
-    "quizzam:gemini:project_cooldown"
-  ]);
-
-  return Boolean(result);
+  return Boolean(
+    await redisCommand([
+      "GET",
+      "quizzam:gemini:project_cooldown"
+    ])
+  );
 }
 
 function getRetrySeconds(response, errorData) {
@@ -205,17 +194,12 @@ function getRetrySeconds(response, errorData) {
     return Math.min(Math.ceil(retryAfter), 300);
   }
 
-  const details = errorData?.error?.details || [];
-
-  for (const item of details) {
+  for (const item of errorData?.error?.details || []) {
     const match = String(item.retryDelay || "")
       .match(/^(\d+(?:\.\d+)?)s$/);
 
     if (match) {
-      return Math.min(
-        Math.ceil(Number(match[1])),
-        300
-      );
+      return Math.min(Math.ceil(Number(match[1])), 300);
     }
   }
 
@@ -249,8 +233,9 @@ function convertToOpenAIMessages(payload) {
   }
 
   for (const item of payload.contents || []) {
-    const role =
-      item.role === "model" ? "assistant" : "user";
+    const role = item.role === "model"
+      ? "assistant"
+      : "user";
 
     const parts = (item.parts || [])
       .map(part => {
@@ -261,15 +246,13 @@ function convertToOpenAIMessages(payload) {
           };
         }
 
-        if (part.inline_data || part.inlineData) {
-          const data =
-            part.inline_data || part.inlineData;
+        const data = part.inline_data || part.inlineData;
 
+        if (data) {
           return {
             type: "image_url",
             image_url: {
-              url:
-                `data:${data.mime_type || data.mimeType};base64,${data.data}`
+              url: `data:${data.mime_type || data.mimeType};base64,${data.data}`
             }
           };
         }
@@ -313,7 +296,7 @@ function extractProviderText(result) {
     if (text.trim()) return text;
   }
 
-  if (typeof content === "object" && content !== null) {
+  if (content && typeof content === "object") {
     const text = content.text || content.content;
 
     if (typeof text === "string" && text.trim()) {
@@ -321,13 +304,11 @@ function extractProviderText(result) {
     }
   }
 
-  const alternatives = [
+  for (const item of [
     choice?.text,
     result?.output_text,
     result?.response
-  ];
-
-  for (const item of alternatives) {
+  ]) {
     if (typeof item === "string" && item.trim()) {
       return item;
     }
@@ -358,18 +339,15 @@ function convertToGeminiResponse(result) {
       finishReason: "STOP"
     }],
     usageMetadata: {
-      promptTokenCount:
-        result.usage?.prompt_tokens || 0,
-      candidatesTokenCount:
-        result.usage?.completion_tokens || 0,
-      totalTokenCount:
-        result.usage?.total_tokens || 0
+      promptTokenCount: result.usage?.prompt_tokens || 0,
+      candidatesTokenCount: result.usage?.completion_tokens || 0,
+      totalTokenCount: result.usage?.total_tokens || 0
     }
   };
 }
 
 // ============================================
-// OPENAI-COMPATIBLE REQUEST
+// OPENAI-COMPATIBLE REQUEST + CLOUDFLARE DIAG
 // ============================================
 
 async function sendOpenAICompatibleRequest({
@@ -382,34 +360,26 @@ async function sendOpenAICompatibleRequest({
   const cleanApiKey = (apiKey || "").trim();
 
   if (!cleanApiKey) {
-    throw new Error(
-      providerName + " API key belum dipasang"
-    );
+    throw new Error(providerName + " API key belum dipasang");
   }
 
-  const messages = convertToOpenAIMessages(payload);
   const generation = payload.generationConfig || {};
-
-  const requestedTokens = Number(
-    generation.maxOutputTokens
-  );
+  const requestedTokens = Number(generation.maxOutputTokens);
 
   const initialLimit =
     Number.isFinite(requestedTokens) && requestedTokens > 0
-      ? Math.min(Math.floor(requestedTokens), 16384)
+      ? Math.min(Math.floor(requestedTokens), MAX_OUTPUT_TOKENS)
       : 4096;
 
   const requestPayload = {
     model,
-    messages,
+    messages: convertToOpenAIMessages(payload),
     max_tokens: initialLimit,
     temperature: generation.temperature ?? 0.7,
     top_p: generation.topP ?? 1
   };
 
-  if (
-    generation.responseMimeType === "application/json"
-  ) {
+  if (generation.responseMimeType === "application/json") {
     requestPayload.response_format = {
       type: "json_object"
     };
@@ -420,12 +390,27 @@ async function sendOpenAICompatibleRequest({
       method: "POST",
       headers: {
         Authorization: "Bearer " + cleanApiKey,
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
+        Accept: "application/json"
       },
       body: JSON.stringify(requestPayload)
     });
 
     const raw = await response.text();
+
+    // DIAGNOSTIK DKEY
+    if (providerName === "DKey") {
+      const diagnostic = {
+        status: response.status,
+        cfMitigated: response.headers.get("cf-mitigated") || null,
+        cfRay: response.headers.get("cf-ray") || null,
+        server: response.headers.get("server") || null,
+        contentType: response.headers.get("content-type") || "",
+        isHTML: /^\s*(<!doctype html|<html)/i.test(raw)
+      };
+
+      console.error("[DKEY DIAGNOSTIC]", diagnostic);
+    }
 
     if (!response.ok) {
       let detail = "";
@@ -443,6 +428,22 @@ async function sendOpenAICompatibleRequest({
       }
 
       detail = String(detail).slice(0, 500);
+
+      if (
+        providerName === "DKey" &&
+        response.status === 403 &&
+        response.headers.get("cf-mitigated") === "challenge"
+      ) {
+        detail =
+          "Cloudflare challenge terdeteksi. Periksa konfigurasi keamanan atau allowlist di sisi pengelola DKey.";
+      } else if (
+        providerName === "DKey" &&
+        response.status === 403 &&
+        /^\s*(<!doctype html|<html)/i.test(raw)
+      ) {
+        detail =
+          "HTTP 403 dengan respons HTML. Kemungkinan request ditolak Cloudflare/WAF atau halaman proteksi DKey. Periksa cf-ray dan log keamanan DKey.";
+      }
 
       console.error(
         providerName + " HTTP error:",
@@ -474,24 +475,30 @@ async function sendOpenAICompatibleRequest({
 
   let result = await sendRequest();
 
+  let finishReason = result?.choices?.[0]?.finish_reason;
+
   if (
-    result?.choices?.[0]?.finish_reason === "length" ||
-    result?.choices?.[0]?.finish_reason === "max_tokens"
+    finishReason === "length" ||
+    finishReason === "max_tokens"
   ) {
     const previousLimit = requestPayload.max_tokens;
-    const retryLimit = Math.min(previousLimit * 2, 16384);
+    const retryLimit = Math.min(
+      previousLimit * 2,
+      MAX_OUTPUT_TOKENS
+    );
 
     if (retryLimit > previousLimit) {
       console.warn(
-        providerName + " output terpotong. Mencoba ulang."
+        providerName + " output terpotong. Retry max_tokens:",
+        retryLimit
       );
 
       requestPayload.max_tokens = retryLimit;
       result = await sendRequest();
+
+      finishReason = result?.choices?.[0]?.finish_reason;
     }
   }
-
-  const finishReason = result?.choices?.[0]?.finish_reason;
 
   if (
     finishReason === "length" ||
@@ -530,8 +537,7 @@ async function useDKey(payload, apiKey) {
 
 async function useBangunWeb(payload, apiKey) {
   return sendOpenAICompatibleRequest({
-    url:
-      "https://router-cf.bangunweb.com/v1/chat/completions",
+    url: "https://router-cf.bangunweb.com/v1/chat/completions",
     apiKey,
     model: BANGUNWEB_MODEL,
     payload,
@@ -562,7 +568,9 @@ async function useGemini(payload, geminiKeys) {
     );
 
     if (!selected) {
-      throw new Error("Semua Gemini key sedang cooldown atau digunakan");
+      throw new Error(
+        "Semua Gemini key sedang cooldown atau digunakan"
+      );
     }
 
     const index = pendingKeys.findIndex(
@@ -610,7 +618,7 @@ async function useGemini(payload, geminiKeys) {
         selected.id,
         response.status,
         String(
-          errorData?.error?.message || ""
+          errorData?.error?.message || responseText || ""
         ).slice(0, 300)
       );
 
@@ -623,8 +631,7 @@ async function useGemini(payload, geminiKeys) {
         await setProjectCooldown(cooldown);
 
         throw new Error(
-          "Gemini rate limit. Cooldown " +
-          cooldown + " detik"
+          "Gemini rate limit. Cooldown " + cooldown + " detik"
         );
       }
 
@@ -642,10 +649,7 @@ async function useGemini(payload, geminiKeys) {
       );
 
     } finally {
-      await releaseGeminiKey(
-        selected,
-        requestId
-      );
+      await releaseGeminiKey(selected, requestId);
     }
   }
 
@@ -657,7 +661,6 @@ async function useGemini(payload, geminiKeys) {
 // ============================================
 
 module.exports = async function handler(req, res) {
-  // Identitas build pada setiap respons
   if (typeof res.setHeader === "function") {
     res.setHeader("X-QuizZam-Build", BUILD_ID);
     res.setHeader("Cache-Control", "no-store");
@@ -668,17 +671,8 @@ module.exports = async function handler(req, res) {
     url: req.url
   });
 
-  // ========================================
   // DIAGNOSTIC GET
-  // ========================================
-
   if (req.method === "GET") {
-    const dkeyKey =
-      (process.env.DKEY_API_KEY || "").trim();
-
-    const bangunwebKey =
-      (process.env.BANGUNWEB_API_KEY || "").trim();
-
     const geminiKeys = getGeminiKeys();
 
     return res.status(200).json({
@@ -688,8 +682,8 @@ module.exports = async function handler(req, res) {
       route: "/api/generate",
       method: "GET",
       providers: {
-        dkey: Boolean(dkeyKey),
-        bangunweb: Boolean(bangunwebKey),
+        dkey: Boolean((process.env.DKEY_API_KEY || "").trim()),
+        bangunweb: Boolean((process.env.BANGUNWEB_API_KEY || "").trim()),
         gemini: geminiKeys.length
       },
       models: {
@@ -701,11 +695,7 @@ module.exports = async function handler(req, res) {
         url: Boolean(process.env.UPSTASH_REDIS_REST_URL),
         token: Boolean(process.env.UPSTASH_REDIS_REST_TOKEN)
       },
-      providerOrder: [
-        "DKey",
-        "BangunWeb",
-        "Gemini"
-      ]
+      providerOrder: ["DKey", "BangunWeb", "Gemini"]
     });
   }
 
@@ -715,22 +705,11 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  // ========================================
-  // PROVIDER CONFIGURATION
-  // ========================================
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
 
-  const redisUrl =
-    process.env.UPSTASH_REDIS_REST_URL;
-
-  const redisToken =
-    process.env.UPSTASH_REDIS_REST_TOKEN;
-
-  const dkeyKey =
-    (process.env.DKEY_API_KEY || "").trim();
-
-  const bangunwebKey =
-    (process.env.BANGUNWEB_API_KEY || "").trim();
-
+  const dkeyKey = (process.env.DKEY_API_KEY || "").trim();
+  const bangunwebKey = (process.env.BANGUNWEB_API_KEY || "").trim();
   const geminiKeys = getGeminiKeys();
 
   console.error("[PROVIDER CHECK]", BUILD_ID, {
@@ -763,18 +742,12 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    // ========================================
     // RATE LIMIT
-    // ========================================
-
     const realIp = req.headers["x-real-ip"];
     const forwarded = req.headers["x-forwarded-for"];
 
-    const ip =
-      realIp ||
-      (forwarded
-        ? forwarded.split(",")[0].trim()
-        : "");
+    const ip = realIp ||
+      (forwarded ? forwarded.split(",")[0].trim() : "");
 
     if (!ip) {
       return res.status(503).json({
@@ -829,25 +802,18 @@ module.exports = async function handler(req, res) {
 
     if (count > 10) {
       return res.status(429).json({
-        error:
-          "Batas penggunaan AI tercapai. Coba lagi satu jam kemudian."
+        error: "Batas penggunaan AI tercapai. Coba lagi satu jam kemudian."
       });
     }
 
-    // ========================================
     // PROVIDER 1: DKEY
-    // ========================================
-
     console.error("[QUIZZAM] Masuk ke blok provider");
 
     if (dkeyKey) {
       try {
         console.error("[QUIZZAM] Mencoba DKey primary.");
 
-        const result = await useDKey(
-          payload,
-          dkeyKey
-        );
+        const result = await useDKey(payload, dkeyKey);
 
         console.error("[QUIZZAM] DKey berhasil.");
 
@@ -863,18 +829,12 @@ module.exports = async function handler(req, res) {
       console.warn("[QUIZZAM] DKey API key belum dipasang. Dilewati.");
     }
 
-    // ========================================
     // PROVIDER 2: BANGUNWEB
-    // ========================================
-
     if (bangunwebKey) {
       try {
         console.error("[QUIZZAM] Mencoba BangunWeb fallback.");
 
-        const result = await useBangunWeb(
-          payload,
-          bangunwebKey
-        );
+        const result = await useBangunWeb(payload, bangunwebKey);
 
         console.error("[QUIZZAM] BangunWeb fallback berhasil.");
 
@@ -890,18 +850,12 @@ module.exports = async function handler(req, res) {
       console.warn("[QUIZZAM] BangunWeb API key belum dipasang. Dilewati.");
     }
 
-    // ========================================
     // PROVIDER 3: GEMINI
-    // ========================================
-
     if (geminiKeys.length) {
       try {
         console.error("[QUIZZAM] Mencoba Gemini fallback terakhir.");
 
-        const result = await useGemini(
-          payload,
-          geminiKeys
-        );
+        const result = await useGemini(payload, geminiKeys);
 
         console.error("[QUIZZAM] Gemini fallback berhasil.");
 
@@ -915,15 +869,11 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    // ========================================
     // ALL PROVIDERS FAILED
-    // ========================================
-
     console.error("[QUIZZAM] Semua provider AI gagal.");
 
     return res.status(502).json({
-      error:
-        "Semua provider AI gagal memproses permintaan. Silakan coba lagi.",
+      error: "Semua provider AI gagal memproses permintaan. Silakan coba lagi.",
       build: BUILD_ID
     });
 
