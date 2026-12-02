@@ -646,9 +646,15 @@ module.exports = async function handler(req, res) {
   const redisToken =
     process.env.UPSTASH_REDIS_REST_TOKEN;
 
-  const dkeyKey =
-    process.env.DKEY_API_KEY;
+  const dkeyKey = (
+  process.env.DKEY_API_KEY || ""
+).trim();
 
+console.log(
+  "[PROVIDER CHECK] DKey:",
+  dkeyKey ? "API key terdeteksi" : "API key TIDAK terdeteksi"
+);
+  
   const bangunwebKey =
     process.env.BANGUNWEB_API_KEY;
 
