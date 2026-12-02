@@ -2,15 +2,20 @@
 const crypto = require("crypto");
 
 // ============================================
-// QUIZZAM AI BACKEND V2
-// Gemini Smart Load Balancer + BangunWeb
+// QUIZZAM AI BACKEND V3
+// DKey -> BangunWeb -> Gemini
+// Redis Rate Limit + Gemini Load Balancer
 // ============================================
 
-const GEMINI_MODEL =
-  process.env.GEMINI_MODEL || "gemini-3-flash-preview";
+const DKEY_MODEL =
+  process.env.DKEY_MODEL ||
+  "dkey/dk/deepseek-v4.1-flash-1017";
 
 const BANGUNWEB_MODEL =
   process.env.BANGUNWEB_MODEL || "bw-swift";
+
+const GEMINI_MODEL =
+  process.env.GEMINI_MODEL || "gemini-3-flash-preview";
 
 const LEASE_SECONDS = 300;
 const DEFAULT_COOLDOWN = 60;
@@ -62,7 +67,7 @@ function getGeminiKeys() {
 }
 
 // ============================================
-// ATOMIC KEY LOAD BALANCER
+// ATOMIC GEMINI KEY LOAD BALANCER
 // ============================================
 
 async function acquireGeminiKey(keys, requestId) {
@@ -159,7 +164,7 @@ async function acquireGeminiKey(keys, requestId) {
 }
 
 // ============================================
-// RELEASE SLOT
+// RELEASE GEMINI SLOT
 // ============================================
 
 async function releaseGeminiKey(selected, requestId) {
@@ -171,13 +176,13 @@ async function releaseGeminiKey(selected, requestId) {
       selected.activeRedisKey,
       requestId
     ]);
-  } catch (error) {
+  } catch {
     console.error("Gagal melepas slot Redis");
   }
 }
 
 // ============================================
-// PROJECT COOLDOWN
+// GEMINI PROJECT COOLDOWN
 // ============================================
 
 async function isProjectCoolingDown() {
@@ -226,7 +231,7 @@ async function setProjectCooldown(seconds) {
 }
 
 // ============================================
-// GEMINI -> OPENAI MESSAGE FORMAT
+// GEMINI PAYLOAD -> OPENAI MESSAGE FORMAT
 // ============================================
 
 function convertToOpenAIMessages(payload) {
@@ -284,13 +289,12 @@ function convertToOpenAIMessages(payload) {
 }
 
 // ============================================
-// EXTRACT BANGUNWEB TEXT
+// EXTRACT OPENAI-COMPATIBLE RESPONSE TEXT
 // ============================================
 
-function extractBackupText(result) {
+function extractProviderText(result) {
   const choice = result?.choices?.[0];
   const message = choice?.message;
-
   const content = message?.content;
 
   if (typeof content === "string" && content.trim()) {
@@ -328,31 +332,19 @@ function extractBackupText(result) {
     }
   }
 
-  console.error(
-    "BangunWeb response shape:",
-    JSON.stringify({
-      topLevelKeys: Object.keys(result || {}),
-      choicesCount: result?.choices?.length || 0,
-      messageKeys: Object.keys(message || {}),
-      contentType: typeof content,
-      finishReason: choice?.finish_reason || null,
-      usageAvailable: Boolean(result?.usage)
-    })
-  );
-
   return "";
 }
 
 // ============================================
-// OPENAI -> GEMINI RESPONSE
+// OPENAI RESPONSE -> GEMINI RESPONSE FORMAT
 // ============================================
 
 function convertToGeminiResponse(result) {
-  const text = extractBackupText(result);
+  const text = extractProviderText(result);
 
   if (!text) {
     throw new Error(
-      "BangunWeb tidak mengembalikan konten teks yang valid"
+      "Provider tidak mengembalikan konten teks yang valid"
     );
   }
 
@@ -376,18 +368,28 @@ function convertToGeminiResponse(result) {
 }
 
 // ============================================
-// BANGUNWEB FALLBACK - FIXED
+// SHARED OPENAI-COMPATIBLE REQUEST
 // ============================================
 
-async function useBangunWeb(payload) {
+async function sendOpenAICompatibleRequest({
+  url,
+  apiKey,
+  model,
+  payload,
+  providerName
+}) {
+  if (!apiKey) {
+    throw new Error(providerName + " API key belum dipasang");
+  }
+
   const messages = convertToOpenAIMessages(payload);
   const generation = payload.generationConfig || {};
 
   const requestedTokens =
     Number(generation.maxOutputTokens) || 4096;
 
-  const backupPayload = {
-    model: BANGUNWEB_MODEL,
+  const requestPayload = {
+    model,
     messages,
     max_tokens: Math.max(requestedTokens, 8192),
     temperature: generation.temperature ?? 0.7,
@@ -395,35 +397,31 @@ async function useBangunWeb(payload) {
   };
 
   if (generation.responseMimeType === "application/json") {
-    backupPayload.response_format = {
+    requestPayload.response_format = {
       type: "json_object"
     };
   }
 
-  async function sendBackupRequest() {
-    const response = await fetch(
-      "https://router-cf.bangunweb.com/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          Authorization:
-            "Bearer " + process.env.BANGUNWEB_API_KEY,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(backupPayload)
-      }
-    );
+  async function sendRequest() {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + apiKey,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(requestPayload)
+    });
 
     const raw = await response.text();
 
     if (!response.ok) {
       console.error(
-        "BangunWeb HTTP error:",
+        providerName + " HTTP error:",
         response.status
       );
 
       throw new Error(
-        "BangunWeb request gagal: HTTP " + response.status
+        providerName + " request gagal: HTTP " + response.status
       );
     }
 
@@ -433,43 +431,185 @@ async function useBangunWeb(payload) {
       result = JSON.parse(raw);
     } catch {
       throw new Error(
-        "Respons BangunWeb bukan JSON yang valid"
+        "Respons " + providerName + " bukan JSON valid"
       );
     }
 
     return result;
   }
 
-  let result = await sendBackupRequest();
+  let result = await sendRequest();
 
-  // Coba ulang jika output terpotong karena batas token.
   if (result?.choices?.[0]?.finish_reason === "length") {
-    const previousLimit = backupPayload.max_tokens;
+    const previousLimit = requestPayload.max_tokens;
     const retryLimit = Math.min(previousLimit * 2, 16384);
 
     if (retryLimit > previousLimit) {
       console.warn(
-        "BangunWeb output terpotong. Mencoba ulang dengan max_tokens:",
-        retryLimit
+        providerName + " output terpotong. Mencoba ulang."
       );
 
-      backupPayload.max_tokens = retryLimit;
-      result = await sendBackupRequest();
+      requestPayload.max_tokens = retryLimit;
+      result = await sendRequest();
     }
   }
 
   if (result?.choices?.[0]?.finish_reason === "length") {
-    console.error(
-      "BangunWeb masih mencapai batas token output:",
-      result?.usage?.completion_tokens || 0
-    );
-
     throw new Error(
-      "Respons BangunWeb terpotong karena batas token. Coba kurangi jumlah soal atau panjang materi."
+      providerName + " output terpotong karena batas token"
     );
   }
 
   return convertToGeminiResponse(result);
+}
+
+// ============================================
+// DKEY PRIMARY
+// ============================================
+
+async function useDKey(payload) {
+  const baseUrl = (
+    process.env.DKEY_BASE_URL ||
+    "https://dkey.my.id/v1"
+  ).replace(/\/+$/, "");
+
+  return sendOpenAICompatibleRequest({
+    url: baseUrl + "/chat/completions",
+    apiKey: process.env.DKEY_API_KEY,
+    model: DKEY_MODEL,
+    payload,
+    providerName: "DKey"
+  });
+}
+
+// ============================================
+// BANGUNWEB BACKUP
+// ============================================
+
+async function useBangunWeb(payload) {
+  return sendOpenAICompatibleRequest({
+    url:
+      "https://router-cf.bangunweb.com/v1/chat/completions",
+    apiKey: process.env.BANGUNWEB_API_KEY,
+    model: BANGUNWEB_MODEL,
+    payload,
+    providerName: "BangunWeb"
+  });
+}
+
+// ============================================
+// GEMINI THIRD FALLBACK
+// ============================================
+
+async function useGemini(payload, geminiKeys) {
+  if (!geminiKeys.length) {
+    throw new Error("Tidak ada Gemini API key aktif");
+  }
+
+  if (await isProjectCoolingDown()) {
+    throw new Error("Gemini project masih cooldown");
+  }
+
+  const requestId = crypto.randomUUID();
+  const pendingKeys = [...geminiKeys];
+
+  while (pendingKeys.length > 0) {
+    const selected = await acquireGeminiKey(
+      pendingKeys,
+      requestId
+    );
+
+    if (!selected) {
+      throw new Error("Semua Gemini key sedang cooldown");
+    }
+
+    const index = pendingKeys.findIndex(
+      item => item.id === selected.id
+    );
+
+    if (index !== -1) {
+      pendingKeys.splice(index, 1);
+    }
+
+    try {
+      console.log("Mencoba Gemini:", selected.id);
+
+      const geminiUrl =
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(selected.key)}`;
+
+      const response = await fetch(geminiUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const responseText = await response.text();
+
+      if (response.ok) {
+        console.log("Gemini berhasil:", selected.id);
+
+        try {
+          return JSON.parse(responseText);
+        } catch {
+          throw new Error("Respons Gemini bukan JSON valid");
+        }
+      }
+
+      console.error(
+        "Gemini gagal:",
+        selected.id,
+        response.status
+      );
+
+      let errorData = {};
+
+      try {
+        errorData = JSON.parse(responseText);
+      } catch {}
+
+      if (response.status === 429) {
+        const cooldown = getRetrySeconds(
+          response,
+          errorData
+        );
+
+        await setProjectCooldown(cooldown);
+
+        throw new Error(
+          "Gemini terkena rate limit. Cooldown " +
+          cooldown + " detik"
+        );
+      }
+
+      if (
+        response.status === 401 ||
+        response.status === 403
+      ) {
+        continue;
+      }
+
+      if (
+        response.status === 408 ||
+        response.status >= 500
+      ) {
+        continue;
+      }
+
+      throw new Error(
+        "Gemini gagal: HTTP " + response.status
+      );
+
+    } finally {
+      await releaseGeminiKey(
+        selected,
+        requestId
+      );
+    }
+  }
+
+  throw new Error("Semua Gemini API key gagal");
 }
 
 // ============================================
@@ -489,20 +629,23 @@ module.exports = async function handler(req, res) {
   const redisToken =
     process.env.UPSTASH_REDIS_REST_TOKEN;
 
-  const backupKey =
+  const dkeyKey =
+    process.env.DKEY_API_KEY;
+
+  const bangunwebKey =
     process.env.BANGUNWEB_API_KEY;
 
   const geminiKeys = getGeminiKeys();
 
-  if (!redisUrl || !redisToken || !backupKey) {
+  if (!redisUrl || !redisToken) {
     return res.status(500).json({
-      error: "Konfigurasi server belum lengkap"
+      error: "Konfigurasi Redis belum lengkap"
     });
   }
 
-  if (!geminiKeys.length) {
+  if (!dkeyKey && !bangunwebKey && !geminiKeys.length) {
     return res.status(500).json({
-      error: "Tidak ada Gemini API key aktif"
+      error: "Tidak ada provider AI yang dikonfigurasi"
     });
   }
 
@@ -587,168 +730,88 @@ module.exports = async function handler(req, res) {
     }
 
     // ========================================
-    // GEMINI
+    // PROVIDER 1: DKEY
     // ========================================
 
-    const requestId = crypto.randomUUID();
-
-    let geminiStatus = null;
-    let useFallback = false;
-
-    if (await isProjectCoolingDown()) {
-      console.log(
-        "Gemini project masih cooldown. Menggunakan BangunWeb."
-      );
-
-      useFallback = true;
-    }
-
-    const pendingKeys = [...geminiKeys];
-
-    while (!useFallback && pendingKeys.length > 0) {
-      const selected = await acquireGeminiKey(
-        pendingKeys,
-        requestId
-      );
-
-      if (!selected) {
-        console.log(
-          "Semua Gemini key sedang cooldown."
-        );
-
-        useFallback = true;
-        break;
-      }
-
-      const index = pendingKeys.findIndex(
-        item => item.id === selected.id
-      );
-
-      if (index !== -1) {
-        pendingKeys.splice(index, 1);
-      }
-
+    if (dkeyKey) {
       try {
-        console.log(
-          "Mencoba Gemini:",
-          selected.id
-        );
+        console.log("Mencoba DKey primary.");
 
-        const geminiUrl =
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(selected.key)}`;
+        const result = await useDKey(payload);
 
-        const response = await fetch(geminiUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(payload)
-        });
+        console.log("DKey berhasil.");
 
-        geminiStatus = response.status;
-
-        const responseText = await response.text();
-
-        if (response.ok) {
-          console.log(
-            "Gemini berhasil:",
-            selected.id
-          );
-
-          return res.status(200).send(responseText);
-        }
-
-        console.error(
-          "Gemini gagal:",
-          selected.id,
-          response.status
-        );
-
-        let errorData = {};
-
-        try {
-          errorData = JSON.parse(responseText);
-        } catch {}
-
-        if (response.status === 429) {
-          const cooldown = getRetrySeconds(
-            response,
-            errorData
-          );
-
-          await setProjectCooldown(cooldown);
-
-          console.log(
-            "Gemini project cooldown:",
-            cooldown,
-            "seconds"
-          );
-
-          useFallback = true;
-          break;
-        }
-
-        if (
-          response.status === 401 ||
-          response.status === 403
-        ) {
-          continue;
-        }
-
-        if (
-          response.status === 408 ||
-          response.status >= 500
-        ) {
-          continue;
-        }
-
-        return res.status(response.status).send(
-          responseText
-        );
+        return res.status(200).json(result);
 
       } catch (error) {
         console.error(
-          "Gemini connection error:",
+          "DKey gagal:",
           error.message
         );
+      }
+    } else {
+      console.warn("DKey API key belum dipasang. Dilewati.");
+    }
 
-      } finally {
-        await releaseGeminiKey(
-          selected,
-          requestId
+    // ========================================
+    // PROVIDER 2: BANGUNWEB
+    // ========================================
+
+    if (bangunwebKey) {
+      try {
+        console.log("Mencoba BangunWeb fallback.");
+
+        const result = await useBangunWeb(payload);
+
+        console.log("BangunWeb fallback berhasil.");
+
+        return res.status(200).json(result);
+
+      } catch (error) {
+        console.error(
+          "BangunWeb gagal:",
+          error.message
+        );
+      }
+    } else {
+      console.warn("BangunWeb API key belum dipasang. Dilewati.");
+    }
+
+    // ========================================
+    // PROVIDER 3: GEMINI
+    // ========================================
+
+    if (geminiKeys.length) {
+      try {
+        console.log("Mencoba Gemini fallback terakhir.");
+
+        const result = await useGemini(
+          payload,
+          geminiKeys
+        );
+
+        console.log("Gemini fallback berhasil.");
+
+        return res.status(200).json(result);
+
+      } catch (error) {
+        console.error(
+          "Gemini fallback gagal:",
+          error.message
         );
       }
     }
 
     // ========================================
-    // BANGUNWEB FALLBACK
+    // ALL PROVIDERS FAILED
     // ========================================
 
-    console.log(
-      "Menggunakan BangunWeb fallback."
-    );
+    console.error("Semua provider AI gagal.");
 
-    try {
-      const result = await useBangunWeb(payload);
-
-      console.log(
-        "BangunWeb fallback berhasil."
-      );
-
-      return res.status(200).json(result);
-
-    } catch (error) {
-      console.error(
-        "BangunWeb fallback error:",
-        error.message
-      );
-
-      return res.status(502).json({
-        error:
-          "Gemini dan BangunWeb gagal memproses permintaan",
-        primaryStatus: geminiStatus
-      });
-    }
+    return res.status(502).json({
+      error:
+        "Semua provider AI gagal memproses permintaan. Silakan coba lagi."
+    });
 
   } catch (error) {
     console.error(
