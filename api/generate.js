@@ -735,8 +735,7 @@ module.exports = async function handler(req, res) {
 
     if (dkeyKey) {
       try {
-        console.log("Mencoba DKey primary.");
-
+        console.log("TES-DKEY-QUIZZAM-V3-AKTIF");
         const result = await useDKey(payload);
 
         console.log("DKey berhasil.");
