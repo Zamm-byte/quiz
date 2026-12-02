@@ -2,19 +2,18 @@
 const crypto = require("crypto");
 
 // ============================================
-// QUIZZAM AI BACKEND V4
+// QUIZZAM AI BACKEND V5
 // DKey -> BangunWeb -> Gemini
 // ============================================
 
 const DKEY_MODEL =
-  process.env.DKEY_MODEL ||
-  "dkey/dk/deepseek-v4.1-flash-1017";
+  (process.env.DKEY_MODEL || "dkey/dk/deepseek-v4.1-flash-1017").trim();
 
 const BANGUNWEB_MODEL =
-  process.env.BANGUNWEB_MODEL || "bw-swift";
+  (process.env.BANGUNWEB_MODEL || "bw-swift").trim();
 
 const GEMINI_MODEL =
-  process.env.GEMINI_MODEL || "gemini-3-flash-preview";
+  (process.env.GEMINI_MODEL || "gemini-3-flash-preview").trim();
 
 const LEASE_SECONDS = 300;
 const DEFAULT_COOLDOWN = 60;
@@ -47,7 +46,7 @@ async function redisCommand(commands) {
 }
 
 // ============================================
-// GEMINI KEYS
+// API KEYS
 // ============================================
 
 function getGeminiKeys() {
@@ -60,7 +59,7 @@ function getGeminiKeys() {
   ]
     .map((key, index) => ({
       id: "key" + (index + 1),
-      key
+      key: (key || "").trim()
     }))
     .filter(item => item.key);
 }
@@ -376,7 +375,9 @@ async function sendOpenAICompatibleRequest({
   payload,
   providerName
 }) {
-  if (!apiKey) {
+  const cleanApiKey = (apiKey || "").trim();
+
+  if (!cleanApiKey) {
     throw new Error(
       providerName + " API key belum dipasang"
     );
@@ -385,18 +386,26 @@ async function sendOpenAICompatibleRequest({
   const messages = convertToOpenAIMessages(payload);
   const generation = payload.generationConfig || {};
 
-  const requestedTokens =
-    Number(generation.maxOutputTokens) || 4096;
+  const requestedTokens = Number(
+    generation.maxOutputTokens
+  );
+
+  const initialLimit =
+    Number.isFinite(requestedTokens) && requestedTokens > 0
+      ? Math.min(Math.floor(requestedTokens), 16384)
+      : 4096;
 
   const requestPayload = {
     model,
     messages,
-    max_tokens: Math.max(requestedTokens, 8192),
+    max_tokens: initialLimit,
     temperature: generation.temperature ?? 0.7,
     top_p: generation.topP ?? 1
   };
 
-  if (generation.responseMimeType === "application/json") {
+  if (
+    generation.responseMimeType === "application/json"
+  ) {
     requestPayload.response_format = {
       type: "json_object"
     };
@@ -406,7 +415,7 @@ async function sendOpenAICompatibleRequest({
     const response = await fetch(url, {
       method: "POST",
       headers: {
-        Authorization: "Bearer " + apiKey,
+        Authorization: "Bearer " + cleanApiKey,
         "Content-Type": "application/json"
       },
       body: JSON.stringify(requestPayload)
@@ -429,7 +438,6 @@ async function sendOpenAICompatibleRequest({
         detail = raw.slice(0, 500);
       }
 
-      // Batasi detail log agar tidak membanjiri Runtime Logs.
       detail = String(detail).slice(0, 500);
 
       console.error(
@@ -462,7 +470,10 @@ async function sendOpenAICompatibleRequest({
 
   let result = await sendRequest();
 
-  if (result?.choices?.[0]?.finish_reason === "length") {
+  if (
+    result?.choices?.[0]?.finish_reason === "length" ||
+    result?.choices?.[0]?.finish_reason === "max_tokens"
+  ) {
     const previousLimit = requestPayload.max_tokens;
     const retryLimit = Math.min(previousLimit * 2, 16384);
 
@@ -476,7 +487,12 @@ async function sendOpenAICompatibleRequest({
     }
   }
 
-  if (result?.choices?.[0]?.finish_reason === "length") {
+  const finishReason = result?.choices?.[0]?.finish_reason;
+
+  if (
+    finishReason === "length" ||
+    finishReason === "max_tokens"
+  ) {
     throw new Error(
       providerName + " output terpotong karena batas token"
     );
@@ -489,15 +505,15 @@ async function sendOpenAICompatibleRequest({
 // DKEY PRIMARY
 // ============================================
 
-async function useDKey(payload) {
+async function useDKey(payload, apiKey) {
   const baseUrl = (
     process.env.DKEY_BASE_URL ||
     "https://dkey.my.id/v1"
-  ).replace(/\/+$/, "");
+  ).trim().replace(/\/+$/, "");
 
   return sendOpenAICompatibleRequest({
     url: baseUrl + "/chat/completions",
-    apiKey: process.env.DKEY_API_KEY,
+    apiKey,
     model: DKEY_MODEL,
     payload,
     providerName: "DKey"
@@ -508,11 +524,11 @@ async function useDKey(payload) {
 // BANGUNWEB BACKUP
 // ============================================
 
-async function useBangunWeb(payload) {
+async function useBangunWeb(payload, apiKey) {
   return sendOpenAICompatibleRequest({
     url:
       "https://router-cf.bangunweb.com/v1/chat/completions",
-    apiKey: process.env.BANGUNWEB_API_KEY,
+    apiKey,
     model: BANGUNWEB_MODEL,
     payload,
     providerName: "BangunWeb"
@@ -542,7 +558,7 @@ async function useGemini(payload, geminiKeys) {
     );
 
     if (!selected) {
-      throw new Error("Semua Gemini key sedang cooldown");
+      throw new Error("Semua Gemini key sedang cooldown atau digunakan");
     }
 
     const index = pendingKeys.findIndex(
@@ -588,7 +604,10 @@ async function useGemini(payload, geminiKeys) {
       console.error(
         "Gemini gagal:",
         selected.id,
-        response.status
+        response.status,
+        String(
+          errorData?.error?.message || ""
+        ).slice(0, 300)
       );
 
       if (response.status === 429) {
@@ -646,19 +665,19 @@ module.exports = async function handler(req, res) {
   const redisToken =
     process.env.UPSTASH_REDIS_REST_TOKEN;
 
-  const dkeyKey = (
-  process.env.DKEY_API_KEY || ""
-).trim();
+  const dkeyKey =
+    (process.env.DKEY_API_KEY || "").trim();
 
-console.log(
-  "[PROVIDER CHECK] DKey:",
-  dkeyKey ? "API key terdeteksi" : "API key TIDAK terdeteksi"
-);
-  
   const bangunwebKey =
-    process.env.BANGUNWEB_API_KEY;
+    (process.env.BANGUNWEB_API_KEY || "").trim();
 
   const geminiKeys = getGeminiKeys();
+
+  console.log("[PROVIDER CHECK]", {
+    dkey: Boolean(dkeyKey),
+    bangunweb: Boolean(bangunwebKey),
+    gemini: geminiKeys.length
+  });
 
   if (!redisUrl || !redisToken) {
     return res.status(500).json({
@@ -756,11 +775,16 @@ console.log(
     // PROVIDER 1: DKEY
     // ========================================
 
+    console.log("[QUIZZAM] Masuk ke blok provider");
+
     if (dkeyKey) {
       try {
         console.log("Mencoba DKey primary.");
 
-        const result = await useDKey(payload);
+        const result = await useDKey(
+          payload,
+          dkeyKey
+        );
 
         console.log("DKey berhasil.");
 
@@ -784,7 +808,10 @@ console.log(
       try {
         console.log("Mencoba BangunWeb fallback.");
 
-        const result = await useBangunWeb(payload);
+        const result = await useBangunWeb(
+          payload,
+          bangunwebKey
+        );
 
         console.log("BangunWeb fallback berhasil.");
 
