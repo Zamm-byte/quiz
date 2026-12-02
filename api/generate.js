@@ -2,9 +2,13 @@
 const crypto = require("crypto");
 
 // ============================================
-// QUIZZAM AI BACKEND V5
+// QUIZZAM AI BACKEND V5 - DIAGNOSTIC PATCH
 // DKey -> BangunWeb -> Gemini
 // ============================================
+
+const BUILD_ID = "QUIZZAM-V5-DIAG-20261202-A";
+
+console.error("[QUIZZAM BOOT]", BUILD_ID);
 
 const DKEY_MODEL =
   (process.env.DKEY_MODEL || "dkey/dk/deepseek-v4.1-flash-1017").trim();
@@ -653,11 +657,67 @@ async function useGemini(payload, geminiKeys) {
 // ============================================
 
 module.exports = async function handler(req, res) {
+  // Identitas build pada setiap respons
+  if (typeof res.setHeader === "function") {
+    res.setHeader("X-QuizZam-Build", BUILD_ID);
+    res.setHeader("Cache-Control", "no-store");
+  }
+
+  console.error("[QUIZZAM ENTRY]", BUILD_ID, {
+    method: req.method,
+    url: req.url
+  });
+
+  // ========================================
+  // DIAGNOSTIC GET
+  // ========================================
+
+  if (req.method === "GET") {
+    const dkeyKey =
+      (process.env.DKEY_API_KEY || "").trim();
+
+    const bangunwebKey =
+      (process.env.BANGUNWEB_API_KEY || "").trim();
+
+    const geminiKeys = getGeminiKeys();
+
+    return res.status(200).json({
+      app: "QuizZam AI",
+      status: "online",
+      build: BUILD_ID,
+      route: "/api/generate",
+      method: "GET",
+      providers: {
+        dkey: Boolean(dkeyKey),
+        bangunweb: Boolean(bangunwebKey),
+        gemini: geminiKeys.length
+      },
+      models: {
+        dkey: DKEY_MODEL,
+        bangunweb: BANGUNWEB_MODEL,
+        gemini: GEMINI_MODEL
+      },
+      redis: {
+        url: Boolean(process.env.UPSTASH_REDIS_REST_URL),
+        token: Boolean(process.env.UPSTASH_REDIS_REST_TOKEN)
+      },
+      providerOrder: [
+        "DKey",
+        "BangunWeb",
+        "Gemini"
+      ]
+    });
+  }
+
   if (req.method !== "POST") {
     return res.status(405).json({
       error: "Method not allowed"
     });
   }
+
+  // ========================================
+  // PROVIDER CONFIGURATION
+  // ========================================
 
   const redisUrl =
     process.env.UPSTASH_REDIS_REST_URL;
@@ -673,7 +733,7 @@ module.exports = async function handler(req, res) {
 
   const geminiKeys = getGeminiKeys();
 
-  console.log("[PROVIDER CHECK]", {
+  console.error("[PROVIDER CHECK]", BUILD_ID, {
     dkey: Boolean(dkeyKey),
     bangunweb: Boolean(bangunwebKey),
     gemini: geminiKeys.length
@@ -681,13 +741,15 @@ module.exports = async function handler(req, res) {
 
   if (!redisUrl || !redisToken) {
     return res.status(500).json({
-      error: "Konfigurasi Redis belum lengkap"
+      error: "Konfigurasi Redis belum lengkap",
+      build: BUILD_ID
     });
   }
 
   if (!dkeyKey && !bangunwebKey && !geminiKeys.length) {
     return res.status(500).json({
-      error: "Tidak ada provider AI yang dikonfigurasi"
+      error: "Tidak ada provider AI yang dikonfigurasi",
+      build: BUILD_ID
     });
   }
 
@@ -695,7 +757,8 @@ module.exports = async function handler(req, res) {
 
   if (!payload || !Array.isArray(payload.contents)) {
     return res.status(400).json({
-      error: "Request tidak valid"
+      error: "Request tidak valid",
+      build: BUILD_ID
     });
   }
 
@@ -775,29 +838,29 @@ module.exports = async function handler(req, res) {
     // PROVIDER 1: DKEY
     // ========================================
 
-    console.log("[QUIZZAM] Masuk ke blok provider");
+    console.error("[QUIZZAM] Masuk ke blok provider");
 
     if (dkeyKey) {
       try {
-        console.log("Mencoba DKey primary.");
+        console.error("[QUIZZAM] Mencoba DKey primary.");
 
         const result = await useDKey(
           payload,
           dkeyKey
         );
 
-        console.log("DKey berhasil.");
+        console.error("[QUIZZAM] DKey berhasil.");
 
         return res.status(200).json(result);
 
       } catch (error) {
         console.error(
-          "DKey gagal:",
+          "[QUIZZAM] DKey gagal:",
           error.message
         );
       }
     } else {
-      console.warn("DKey API key belum dipasang. Dilewati.");
+      console.warn("[QUIZZAM] DKey API key belum dipasang. Dilewati.");
     }
 
     // ========================================
@@ -806,25 +869,25 @@ module.exports = async function handler(req, res) {
 
     if (bangunwebKey) {
       try {
-        console.log("Mencoba BangunWeb fallback.");
+        console.error("[QUIZZAM] Mencoba BangunWeb fallback.");
 
         const result = await useBangunWeb(
           payload,
           bangunwebKey
         );
 
-        console.log("BangunWeb fallback berhasil.");
+        console.error("[QUIZZAM] BangunWeb fallback berhasil.");
 
         return res.status(200).json(result);
 
       } catch (error) {
         console.error(
-          "BangunWeb gagal:",
+          "[QUIZZAM] BangunWeb gagal:",
           error.message
         );
       }
     } else {
-      console.warn("BangunWeb API key belum dipasang. Dilewati.");
+      console.warn("[QUIZZAM] BangunWeb API key belum dipasang. Dilewati.");
     }
 
     // ========================================
@@ -833,20 +896,20 @@ module.exports = async function handler(req, res) {
 
     if (geminiKeys.length) {
       try {
-        console.log("Mencoba Gemini fallback terakhir.");
+        console.error("[QUIZZAM] Mencoba Gemini fallback terakhir.");
 
         const result = await useGemini(
           payload,
           geminiKeys
         );
 
-        console.log("Gemini fallback berhasil.");
+        console.error("[QUIZZAM] Gemini fallback berhasil.");
 
         return res.status(200).json(result);
 
       } catch (error) {
         console.error(
-          "Gemini fallback gagal:",
+          "[QUIZZAM] Gemini fallback gagal:",
           error.message
         );
       }
@@ -856,21 +919,23 @@ module.exports = async function handler(req, res) {
     // ALL PROVIDERS FAILED
     // ========================================
 
-    console.error("Semua provider AI gagal.");
+    console.error("[QUIZZAM] Semua provider AI gagal.");
 
     return res.status(502).json({
       error:
-        "Semua provider AI gagal memproses permintaan. Silakan coba lagi."
+        "Semua provider AI gagal memproses permintaan. Silakan coba lagi.",
+      build: BUILD_ID
     });
 
   } catch (error) {
     console.error(
-      "QuizZam AI server error:",
+      "[QUIZZAM] QuizZam AI server error:",
       error.message
     );
 
     return res.status(500).json({
-      error: "Terjadi kesalahan pada server AI"
+      error: "Terjadi kesalahan pada server AI",
+      build: BUILD_ID
     });
   }
 };
