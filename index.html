@@ -218,10 +218,10 @@
       <div class="w-48 h-48 sm:w-56 sm:h-56 mb-5 animate-float flex items-center justify-center pointer-events-none">
         <img
           id="img-scene-1"
-          src="https://i.postimg.cc/SJ87bC2d/55600769d07aa2e1afae3caed18faaf3.jpg"
+          src="https://i.postimg.cc/B81F91vX/1798720235550.png"
           alt="Snoopy Memeluk Hati"
           referrerpolicy="no-referrer"
-          class="w-full h-full object-contain mix-blend-multiply rounded-2xl"
+          class="w-full h-full object-contain rounded-2xl"
         />
       </div>
 
@@ -255,10 +255,10 @@
       <div class="w-48 h-48 sm:w-56 sm:h-56 mb-5 animate-float flex items-center justify-center pointer-events-none">
         <img
           id="img-scene-2"
-          src="https://i.postimg.cc/pp8YMzh4/5126126f2d454a23d5483f72f3a6922c.jpg"
+          src="https://i.postimg.cc/gLGLZSHb/1798720259062.png"
           alt="Snoopy Sedih"
           referrerpolicy="no-referrer"
-          class="w-full h-full object-contain mix-blend-multiply rounded-2xl"
+          class="w-full h-full object-contain rounded-2xl"
         />
       </div>
 
@@ -289,10 +289,10 @@
         <div class="w-44 h-44 sm:w-52 sm:h-52 animate-happy flex items-center justify-center">
           <img
             id="img-scene-3"
-            src="https://i.postimg.cc/7f7Mr0Jk/49d650fa1a6f87b3a98f3fe4e018788c.jpg"
+            src="https://i.postimg.cc/vxGxVqtB/1798720352024.png"
             alt="Snoopy Senang"
             referrerpolicy="no-referrer"
-            class="w-full h-full object-contain mix-blend-multiply rounded-2xl"
+            class="w-full h-full object-contain rounded-2xl"
           />
         </div>
       </div>
@@ -318,10 +318,10 @@
       <div class="w-60 h-56 sm:w-72 sm:h-64 mb-5 animate-float flex items-center justify-center pointer-events-none">
         <img
           id="img-scene-4"
-          src="https://i.postimg.cc/pp8YMz5M/f1c9c28e0bd15e111d85a675396c2aa2.jpg"
+          src="https://i.postimg.cc/VSbtQbNY/1798720411116.png"
           alt="Snoopy Membawa Buket Mawar"
           referrerpolicy="no-referrer"
-          class="w-full h-full object-contain mix-blend-multiply rounded-2xl"
+          class="w-full h-full object-contain rounded-2xl"
         />
       </div>
 
@@ -407,10 +407,10 @@
             <div class="w-24 h-24 absolute -bottom-2 left-1 sm:left-3 animate-float pointer-events-none">
               <img
                 id="img-scene-5"
-                src="https://i.postimg.cc/MvRbJVMg/4f5772e1efa24efa5a5693185bd1cc3c.jpg"
+                src="https://i.postimg.cc/jD1fFht3/1798720449694.png"
                 alt="Snoopy Duduk"
                 referrerpolicy="no-referrer"
-                class="w-full h-full object-contain mix-blend-multiply rounded-xl"
+                class="w-full h-full object-contain rounded-xl"
               />
             </div>
           </div>
@@ -442,11 +442,11 @@
     const CONFIG = {
       // 1. Link gambar Snoopy dari Postimages (bisa ditukar urutannya jika perlu)
       stickers: {
-        scene1: 'https://i.postimg.cc/SJ87bC2d/55600769d07aa2e1afae3caed18faaf3.jpg',
-        scene2: 'https://i.postimg.cc/pp8YMzh4/5126126f2d454a23d5483f72f3a6922c.jpg',
-        scene3: 'https://i.postimg.cc/7f7Mr0Jk/49d650fa1a6f87b3a98f3fe4e018788c.jpg',
-        scene4: 'https://i.postimg.cc/pp8YMz5M/f1c9c28e0bd15e111d85a675396c2aa2.jpg',
-        scene5: 'https://i.postimg.cc/MvRbJVMg/4f5772e1efa24efa5a5693185bd1cc3c.jpg'
+        scene1: 'https://i.postimg.cc/B81F91vX/1798720235550.png',
+        scene2: 'https://i.postimg.cc/gLGLZSHb/1798720259062.png',
+        scene3: 'https://i.postimg.cc/vxGxVqtB/1798720352024.png',
+        scene4: 'https://i.postimg.cc/VSbtQbNY/1798720411116.png',
+        scene5: 'https://i.postimg.cc/jD1fFht3/1798720449694.png'
       },
 
       // 2. Link foto pasangan untuk 2 bingkai Polaroid di Scene 5
@@ -544,4 +544,9 @@
 
       const p1 = document.getElementById('polaroid-img-1');
       const p2 = document.getElementById('polaroid-img-2');
-      const c1 
+      const c1 = document.getElementById('polaroid-cap-1');
+      const c2 = document.getElementById('polaroid-cap-2');
+      const closing = document.getElementById('letterClosing');
+
+      if (p1 && CONFIG.polaroids.photo1) p1.src = CONFIG.polaroids.photo1;
+      if (p2 && CONFIG.polaroids.photo2)
