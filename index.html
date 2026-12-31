@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
 <title>A Tiny Surprise For You</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -477,6 +478,7 @@ svg {
       class="sticker"
       id="img-scene-1"
       alt="Snoopy"
+      referrerpolicy="no-referrer"
       src="https://i.postimg.cc/gLGLZSHb/1798720259062.png"
     >
   </div>
@@ -508,6 +510,7 @@ svg {
       class="sticker"
       id="img-scene-2"
       alt="Snoopy"
+      referrerpolicy="no-referrer"
       src="https://i.postimg.cc/B81F91vX/1798720235550.png"
     >
   </div>
@@ -539,6 +542,7 @@ svg {
       class="sticker bounce"
       id="img-scene-3"
       alt="Snoopy"
+      referrerpolicy="no-referrer"
       src="https://i.postimg.cc/vxGxVqtB/1798720352024.png"
     >
 
@@ -566,6 +570,7 @@ svg {
       class="sticker float"
       id="img-scene-4"
       alt="Snoopy"
+      referrerpolicy="no-referrer"
       src="https://i.postimg.cc/VSbtQbNY/1798720411116.png"
     >
 
@@ -650,6 +655,7 @@ svg {
             <img
               id="polaroid-1"
               alt="Foto 1"
+              referrerpolicy="no-referrer"
               src="https://i.postimg.cc/67NRdfKD/296bbaab3ac0423b800b51e3e2466baa.webp"
             >
             <p id="caption-1">My favorite memory</p>
@@ -659,6 +665,7 @@ svg {
             <img
               id="polaroid-2"
               alt="Foto 2"
+              referrerpolicy="no-referrer"
               src="https://i.postimg.cc/xkSHK3QB/IMG-20261118-001253-219.jpg"
             >
             <p id="caption-2">Always with you</p>
@@ -670,6 +677,7 @@ svg {
           class="small-sticker float"
           id="img-scene-5"
           alt="Snoopy"
+          referrerpolicy="no-referrer"
           src="https://i.postimg.cc/jD1fFht3/1798720449694.png"
         >
 
@@ -678,7 +686,7 @@ svg {
       <div>
 
         <h2 class="letter-title">
-          To My Greatest Love,
+          TO MY SWEETEST LOVE,
         </h2>
 
         <p id="letterText"></p>
@@ -711,6 +719,8 @@ svg {
     <path id="muteSlash" d="M2 2l20 20"/>
   </svg>
 </button>
+
+<audio id="bgMusic" loop preload="auto"></audio>
 
 <script>
 
@@ -747,7 +757,10 @@ If I could keep one beautiful thing from this year, it would be the memories I m
 
   signature: 'All my love, always.',
 
-  typeSpeed: 10
+  typeSpeed: 28,
+
+  // Ganti dengan URL langsung (.mp3) atau biarkan nama file lokal di folder yang sama
+  musicUrl: 'ssstik.io_1798732936939.mp3'
 };
 
 const $ = id => document.getElementById(id);
@@ -865,81 +878,18 @@ function applyConfig() {
 
   $('letterSignature').textContent = CONFIG.signature;
 
-}
-
-/* =========================================
-   FLOATING HEARTS
-========================================= */
-
-function createHearts() {
-
-  const emojis = ['💗', '💕', '🌸', '💖'];
-
-  for (let i = 0; i < 14; i++) {
-
-    const s = document.createElement('span');
-
-    s.className = 'particle';
-    s.textContent = emojis[i % 4];
-
-    s.style.left = Math.random() * 100 + '%';
-    s.style.fontSize = 14 + Math.random() * 14 + 'px';
-    s.style.animationDuration = 9 + Math.random() * 8 + 's';
-    s.style.animationDelay = Math.random() * 8 + 's';
-
-    $('floatingHearts').appendChild(s);
-
+  const bgMusic = $('bgMusic');
+  if (bgMusic && CONFIG.musicUrl) {
+    bgMusic.src = CONFIG.musicUrl;
   }
 
 }
 
 /* =========================================
-   BACKGROUND MUSIC
-   TANPA TONE.JS DAN AUDIO EKSTERNAL
+   BACKGROUND MUSIC (MP3 AUDIO PLAYER)
 ========================================= */
 
-let audioCtx = null;
-let musicTimer = null;
 let playing = false;
-let step = 0;
-
-const notes = [
-  523.25, 659.25, 783.99, 987.77,
-  880, 659.25, 523.25, 392,
-  349.23, 440, 523.25, 659.25,
-  587.33, 392, 493.88, 587.33
-];
-
-function playNote() {
-
-  if (!playing || !audioCtx) {
-    return;
-  }
-
-  const t = audioCtx.currentTime;
-
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-
-  osc.type = 'sine';
-  osc.frequency.value = notes[step++ % notes.length];
-
-  gain.gain.setValueAtTime(0, t);
-  gain.gain.linearRampToValueAtTime(.12, t + .04);
-  gain.gain.exponentialRampToValueAtTime(.001, t + 1.1);
-
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-
-  osc.start(t);
-  osc.stop(t + 1.15);
-
-  osc.onended = () => {
-    osc.disconnect();
-    gain.disconnect();
-  };
-
-}
 
 function musicUI() {
 
@@ -959,52 +909,27 @@ function musicUI() {
 
 async function toggleMusic() {
 
+  const bgMusic = $('bgMusic');
+  if (!bgMusic) return;
+
   try {
 
     if (playing) {
-
+      bgMusic.pause();
       playing = false;
-
-      clearInterval(musicTimer);
-      musicTimer = null;
-
-      if (audioCtx) {
-        await audioCtx.suspend();
-      }
-
       musicUI();
       return;
-
     }
 
-    const AudioContextClass =
-      window.AudioContext || window.webkitAudioContext;
-
-    if (!AudioContextClass) {
-      throw new Error('Audio tidak tersedia');
-    }
-
-    if (!audioCtx) {
-      audioCtx = new AudioContextClass();
-    }
-
-    await audioCtx.resume();
-
+    bgMusic.volume = 0.7;
+    await bgMusic.play();
     playing = true;
-
-    playNote();
-
-    musicTimer = setInterval(playNote, 650);
-
     musicUI();
 
   } catch (err) {
 
     console.warn('Audio tidak dapat diputar:', err);
-
     playing = false;
-    clearInterval(musicTimer);
-
     musicUI();
 
   }
