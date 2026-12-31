@@ -8,12 +8,12 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Google Fonts: Fredoka (judul membulat/playful) & Nunito (teks isi bersih) -->
+  <!-- Google Fonts: Fredoka (playful rounded display) & Inter (clean sans-serif) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <!-- Tone.js untuk musik latar kotak musik (tanpa file audio eksternal) -->
+  <!-- Tone.js untuk musik kotak musik lembut (opsional, tanpa URL audio eksternal) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
 
   <style>
@@ -21,31 +21,37 @@
       --bg-start: #fde8ee;
       --bg-end: #f8d7e3;
       --accent: #8c3354;
-      --accent-hover: #732844;
-      --text-soft: #6f4b5a;
+      --accent-dark: #702642;
+      --text-soft: #6e4555;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
 
     body {
-      font-family: 'Nunito', sans-serif;
-      background: linear-gradient(160deg, var(--bg-start) 0%, var(--bg-end) 100%);
-      color: var(--accent);
+      margin: 0;
       min-height: 100vh;
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+      color: var(--accent);
       overflow-x: hidden;
     }
 
-    h1, h2, h3, .font-display {
+    .font-display {
       font-family: 'Fredoka', sans-serif;
     }
 
     /* Animasi perpindahan scene */
-    .scene-animate {
-      animation: fadeSlideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    .scene {
+      animation: sceneFadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    @keyframes fadeSlideUp {
+    @keyframes sceneFadeIn {
       from {
         opacity: 0;
-        transform: translateY(18px) scale(0.98);
+        transform: translateY(14px) scale(0.98);
       }
       to {
         opacity: 1;
@@ -53,50 +59,7 @@
       }
     }
 
-    /* Animasi mengambang lembut untuk stiker */
-    .animate-float {
-      animation: floatSoft 3.2s ease-in-out infinite;
-    }
-
-    @keyframes floatSoft {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-8px); }
-    }
-
-    /* Animasi melompat ceria untuk Scene 3 */
-    .animate-bounce-soft {
-      animation: bounceSoft 1.8s ease-in-out infinite;
-    }
-
-    @keyframes bounceSoft {
-      0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-12px) scale(1.03); }
-    }
-
-    /* Hati melayang di latar belakang */
-    .floating-heart {
-      position: fixed;
-      bottom: -30px;
-      pointer-events: none;
-      opacity: 0;
-      animation: riseHeart linear infinite;
-      z-index: 0;
-    }
-
-    @keyframes riseHeart {
-      0% {
-        transform: translateY(0) rotate(0deg) scale(0.8);
-        opacity: 0;
-      }
-      15% { opacity: 0.45; }
-      85% { opacity: 0.35; }
-      100% {
-        transform: translateY(-110vh) rotate(25deg) scale(1.1);
-        opacity: 0;
-      }
-    }
-
-    /* Tombol utama & sekunder */
+    /* Tombol Utama & Sekunder */
     .btn-primary {
       background-color: var(--accent);
       color: #ffffff;
@@ -105,38 +68,105 @@
     }
 
     .btn-primary:hover {
-      background-color: var(--accent-hover);
+      background-color: var(--accent-dark);
       transform: translateY(-2px);
       box-shadow: 0 12px 24px rgba(140, 51, 84, 0.3);
     }
 
     .btn-primary:active {
-      transform: translateY(0px) scale(0.98);
+      transform: translateY(0) scale(0.98);
     }
 
     .btn-secondary {
       background-color: #ffffff;
       color: var(--accent);
-      border: 1.5px solid #e7c5d3;
-      box-shadow: 0 4px 12px rgba(140, 51, 84, 0.08);
+      border: 1.5px solid #e6c6d2;
+      box-shadow: 0 6px 16px rgba(140, 51, 84, 0.08);
       transition: all 0.22s ease;
     }
 
     .btn-secondary:hover {
-      background-color: #fff7fa;
-      border-color: #d69bb3;
+      background-color: #fff6f9;
+      border-color: #d69fb5;
       transform: translateY(-2px);
     }
 
     .btn-secondary:active {
-      transform: translateY(0px) scale(0.98);
+      transform: translateY(0) scale(0.98);
     }
 
-    /* Bingkai Polaroid */
+    /* Animasi stiker mengapung / melompat lembut */
+    .float-slow {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .bounce-happy {
+      animation: bounceHappy 1.8s ease-in-out infinite;
+    }
+
+    @keyframes bounceHappy {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-10px) rotate(-2deg); }
+      75% { transform: translateY(-6px) rotate(2deg); }
+    }
+
+    /* Hati melayang di latar belakang */
+    .floating-hearts {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .heart-particle {
+      position: absolute;
+      bottom: -40px;
+      opacity: 0;
+      animation: riseHeart linear infinite;
+    }
+
+    @keyframes riseHeart {
+      0% {
+        transform: translateY(0) scale(0.8) rotate(0deg);
+        opacity: 0;
+      }
+      15% {
+        opacity: 0.55;
+      }
+      85% {
+        opacity: 0.45;
+      }
+      100% {
+        transform: translateY(-110vh) scale(1.15) rotate(25deg);
+        opacity: 0;
+      }
+    }
+
+    /* Kursor animasi typewriter */
+    .type-cursor::after {
+      content: '|';
+      color: var(--accent);
+      animation: blinkCursor 0.8s steps(2, start) infinite;
+      margin-left: 2px;
+    }
+
+    @keyframes blinkCursor {
+      to { opacity: 0; }
+    }
+
+    /* Polaroid frame styling */
     .polaroid {
       background: #ffffff;
-      border: 2px solid #f7d9e4;
-      box-shadow: 0 10px 25px rgba(140, 51, 84, 0.14);
+      padding: 10px 10px 26px 10px;
+      border-radius: 10px;
+      border: 1px solid #f2dce5;
+      box-shadow: 0 12px 26px rgba(140, 51, 84, 0.14);
       transition: transform 0.3s ease, box-shadow 0.3s ease;
     }
 
@@ -145,243 +175,256 @@
       z-index: 20;
       box-shadow: 0 16px 32px rgba(140, 51, 84, 0.22);
     }
-
-    /* Kursor kedip untuk efek typewriter */
-    .type-cursor {
-      display: inline-block;
-      width: 2px;
-      height: 1.1em;
-      background-color: var(--accent);
-      margin-left: 2px;
-      vertical-align: text-bottom;
-      animation: blink 0.8s steps(2, start) infinite;
-    }
-
-    @keyframes blink {
-      to { opacity: 0; }
-    }
   </style>
 </head>
-<body class="relative flex items-center justify-center min-h-screen w-full px-4 py-8">
+<body class="relative min-h-screen w-full flex items-center justify-center p-4 sm:p-6">
 
-  <!-- Container hati melayang -->
-  <div id="hearts-container" class="fixed inset-0 overflow-hidden pointer-events-none z-0"></div>
+  <!-- Dekorasi hati melayang di latar belakang (pointer-events-none agar tidak menghalangi klik) -->
+  <div id="floatingHearts" class="floating-hearts" aria-hidden="true"></div>
 
-  <!-- Wrapper utama aplikasi -->
-  <main class="relative z-10 w-full max-w-4xl flex items-center justify-center">
+  <!-- Container Utama -->
+  <main class="relative z-10 w-full max-w-4xl mx-auto flex items-center justify-center">
 
-    <!-- SCENE 1: PEMBUKA -->
-    <section id="scene-1" class="scene scene-animate flex w-full flex-col items-center text-center px-4 py-8">
-      <div class="w-48 h-48 sm:w-56 sm:h-56 mb-5 animate-float flex items-center justify-center pointer-events-none">
+    <!-- ==========================================
+         SCENE 1: PEMBUKA
+         ========================================== -->
+    <section id="scene-1" class="scene flex flex-col items-center text-center w-full max-w-md px-4 py-8">
+      <div class="w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center mb-6 float-slow">
         <img
           id="img-scene-1"
           src="https://i.postimg.cc/gLGLZSHb/1798720259062.png"
-          alt="Snoopy Pembuka"
+          alt="Snoopy Scene 1"
           referrerpolicy="no-referrer"
-          class="w-full h-full object-contain rounded-2xl"
+          class="w-full h-full object-contain select-none"
         />
       </div>
 
-      <h1 class="text-3xl sm:text-5xl font-bold tracking-tight mb-3 drop-shadow-sm">
+      <h1 class="font-display text-3xl sm:text-4xl font-bold text-[#8c3354] leading-tight mb-3">
         Hello, little sweetheart!
       </h1>
-      <p class="text-base sm:text-lg text-[#6f4b5a] font-medium mb-8 max-w-md">
+      <p class="text-[#6e4555] text-base sm:text-lg font-medium mb-8">
         Wanna unwrap a tiny surprise?
       </p>
 
-      <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
-        <button type="button" data-goto="scene-3" class="btn-primary rounded-full px-8 py-3.5 text-sm sm:text-base font-bold tracking-wider uppercase cursor-pointer">
+      <div class="relative z-30 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+        <button
+          type="button"
+          onclick="goToScene('scene-3')"
+          class="btn-primary relative z-30 rounded-full px-8 py-3.5 text-sm sm:text-base font-bold tracking-wider uppercase cursor-pointer"
+          style="touch-action: manipulation;"
+        >
           YES PLEASE
         </button>
-        <button type="button" data-goto="scene-2" class="btn-secondary rounded-full px-8 py-3.5 text-sm sm:text-base font-bold tracking-wider uppercase cursor-pointer">
+        <button
+          type="button"
+          onclick="goToScene('scene-2')"
+          class="btn-secondary relative z-30 rounded-full px-8 py-3.5 text-sm sm:text-base font-bold tracking-wider uppercase cursor-pointer"
+          style="touch-action: manipulation;"
+        >
           NO, SORRY
         </button>
       </div>
     </section>
 
-    <!-- SCENE 2: REAKSI PENOLAKAN -->
-    <section id="scene-2" class="scene hidden w-full flex-col items-center text-center px-4 py-8">
-      <div class="w-48 h-48 sm:w-56 sm:h-56 mb-5 animate-float flex items-center justify-center pointer-events-none">
+    <!-- ==========================================
+         SCENE 2: REAKSI PENOLAKAN
+         ========================================== -->
+    <section id="scene-2" class="scene hidden flex-col items-center text-center w-full max-w-md px-4 py-8">
+      <div class="w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center mb-6">
         <img
           id="img-scene-2"
           src="https://i.postimg.cc/B81F91vX/1798720235550.png"
           alt="Snoopy Sedih"
           referrerpolicy="no-referrer"
-          class="w-full h-full object-contain rounded-2xl"
+          class="w-full h-full object-contain select-none"
         />
       </div>
 
-      <h2 class="text-2xl sm:text-4xl font-bold tracking-wide uppercase mb-3">
+      <h2 class="font-display text-3xl sm:text-4xl font-bold text-[#8c3354] leading-tight mb-3 uppercase">
         AWW, SNOOPY FEELS BLUE!
       </h2>
-      <p class="text-base sm:text-lg text-[#6f4b5a] font-medium mb-8 max-w-md">
+      <p class="text-[#6e4555] text-base sm:text-lg font-medium mb-8">
         He was excited to make you smile
       </p>
 
-      <button type="button" data-goto="scene-1" class="btn-primary rounded-full px-8 py-3.5 text-sm sm:text-base font-bold tracking-wider uppercase cursor-pointer">
+      <button
+        type="button"
+        onclick="goToScene('scene-1')"
+        class="btn-primary relative z-30 rounded-full px-8 py-3.5 text-sm sm:text-base font-bold tracking-wider uppercase cursor-pointer"
+        style="touch-action: manipulation;"
+      >
         OKAY, LET ME SEE
       </button>
     </section>
 
-    <!-- SCENE 3: REAKSI SETUJU -->
-    <section id="scene-3" class="scene hidden w-full flex-col items-center text-center px-4 py-8">
-      <div class="relative w-52 h-52 sm:w-60 sm:h-60 mb-5 flex items-center justify-center pointer-events-none">
-        <!-- Dekorasi bunga & hati kecil -->
-        <span class="absolute top-2 left-2 text-2xl animate-pulse">🌸</span>
-        <span class="absolute top-4 right-3 text-xl animate-bounce">💖</span>
-        <span class="absolute bottom-4 left-4 text-xl animate-bounce">🌷</span>
-        <span class="absolute bottom-3 right-2 text-2xl animate-pulse">✨</span>
+    <!-- ==========================================
+         SCENE 3: REAKSI SETUJU
+         ========================================== -->
+    <section id="scene-3" class="scene hidden flex-col items-center text-center w-full max-w-md px-4 py-8">
+      <div class="relative w-48 h-48 sm:w-56 sm:h-56 flex items-center justify-center mb-6">
+        <!-- Dekorasi hati & bunga kecil -->
+        <span class="absolute top-1 left-2 text-2xl animate-pulse" aria-hidden="true">🌸</span>
+        <span class="absolute top-4 right-3 text-xl animate-bounce" aria-hidden="true">💕</span>
+        <span class="absolute bottom-3 left-3 text-xl animate-bounce" aria-hidden="true">💗</span>
+        <span class="absolute bottom-2 right-4 text-2xl animate-pulse" aria-hidden="true">🌷</span>
 
         <img
           id="img-scene-3"
           src="https://i.postimg.cc/vxGxVqtB/1798720352024.png"
           alt="Snoopy Senang"
           referrerpolicy="no-referrer"
-          class="w-44 h-44 sm:w-52 sm:h-52 object-contain rounded-2xl animate-bounce-soft"
+          class="w-44 h-44 sm:w-52 sm:h-52 object-contain select-none bounce-happy"
         />
       </div>
 
-      <h2 class="text-3xl sm:text-4xl font-bold tracking-wide uppercase mb-3">
+      <h2 class="font-display text-3xl sm:text-4xl font-bold text-[#8c3354] leading-tight mb-3 uppercase">
         YAYY, YOU SAID YES
       </h2>
-      <p class="text-base sm:text-lg text-[#6f4b5a] font-medium mb-8 max-w-md">
+      <p class="text-[#6e4555] text-base sm:text-lg font-medium mb-8">
         He has something special for you!
       </p>
 
-      <button type="button" data-goto="scene-4" class="btn-primary rounded-full px-8 py-3.5 text-sm sm:text-base font-bold tracking-wider uppercase cursor-pointer">
+      <button
+        type="button"
+        onclick="goToScene('scene-4')"
+        class="btn-primary relative z-30 rounded-full px-8 py-3.5 text-sm sm:text-base font-bold tracking-wider uppercase cursor-pointer"
+        style="touch-action: manipulation;"
+      >
         UNWRAP MY SURPRISE!
       </button>
     </section>
 
-    <!-- SCENE 4: BUNGA VIRTUAL -->
-    <section id="scene-4" class="scene hidden w-full flex-col items-center text-center px-4 py-8">
-      <div class="flex items-end justify-center gap-3 sm:gap-5 mb-6 pointer-events-none">
-        <div class="w-44 h-44 sm:w-52 sm:h-52 animate-float flex items-center justify-center">
+    <!-- ==========================================
+         SCENE 4: BUNGA VIRTUAL
+         ========================================== -->
+    <section id="scene-4" class="scene hidden flex-col items-center text-center w-full max-w-lg px-4 py-8">
+      <div class="flex items-end justify-center gap-3 sm:gap-5 mb-6">
+        <div class="w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center float-slow">
           <img
             id="img-scene-4"
             src="https://i.postimg.cc/VSbtQbNY/1798720411116.png"
             alt="Snoopy Membawa Bunga"
             referrerpolicy="no-referrer"
-            class="w-full h-full object-contain rounded-2xl"
+            class="w-full h-full object-contain select-none"
           />
         </div>
-        <!-- Pot bunga pink dekoratif -->
-        <div class="w-16 h-20 sm:w-20 sm:h-24 flex items-end justify-center">
-          <svg viewBox="0 0 80 100" class="w-full h-full drop-shadow-sm">
-            <!-- Batang -->
-            <path d="M40 60 Q36 42 28 28" stroke="#4d8b55" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-            <path d="M40 60 Q45 40 52 26" stroke="#4d8b55" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-            <path d="M40 60 L40 22" stroke="#4d8b55" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-            <!-- Kelopak bunga pink -->
-            <circle cx="28" cy="26" r="8" fill="#f48fb1"/>
-            <circle cx="28" cy="26" r="3" fill="#ffe082"/>
-            <circle cx="52" cy="24" r="8" fill="#f06292"/>
-            <circle cx="52" cy="24" r="3" fill="#ffe082"/>
-            <circle cx="40" cy="18" r="10" fill="#ff80ab"/>
-            <circle cx="40" cy="18" r="3.5" fill="#ffe082"/>
-            <!-- Pot -->
-            <rect x="18" y="56" width="44" height="8" rx="4" fill="#d86c93"/>
-            <path d="M22 64 L58 64 L52 94 L28 94 Z" fill="#c0557d"/>
+        <!-- Ilustrasi SVG Pot Bunga Pink -->
+        <div class="w-24 sm:w-28 -ml-2 mb-1">
+          <svg viewBox="0 0 120 140" class="w-full h-auto drop-shadow-sm" aria-hidden="true">
+            <path d="M60 95 L60 45" stroke="#5a9a68" stroke-width="5" stroke-linecap="round" />
+            <path d="M60 72 C45 70, 38 58, 42 50 C52 50, 58 60, 60 72 Z" fill="#6fb37f" />
+            <path d="M60 78 C75 76, 84 64, 80 56 C70 56, 63 66, 60 78 Z" fill="#6fb37f" />
+            <circle cx="60" cy="30" r="11" fill="#f48fb1" />
+            <circle cx="46" cy="40" r="11" fill="#f48fb1" />
+            <circle cx="74" cy="40" r="11" fill="#f48fb1" />
+            <circle cx="51" cy="54" r="11" fill="#f48fb1" />
+            <circle cx="69" cy="54" r="11" fill="#f48fb1" />
+            <circle cx="60" cy="42" r="9" fill="#ffe082" />
+            <rect x="28" y="92" width="64" height="12" rx="6" fill="#d97a98" />
+            <path d="M35 104 L85 104 L78 134 C77 137 74 139 71 139 L49 139 C46 139 43 137 42 134 Z" fill="#e894ae" />
           </svg>
         </div>
       </div>
 
-      <h2 class="text-2xl sm:text-4xl font-bold tracking-wide uppercase mb-3">
+      <h2 class="font-display text-3xl sm:text-4xl font-bold text-[#8c3354] leading-tight mb-3 uppercase">
         FLOWERS FROM ME TO YOU
       </h2>
-      <p class="text-base sm:text-lg text-[#6f4b5a] font-medium mb-8 max-w-md">
+      <p class="text-[#6e4555] text-base sm:text-lg font-medium mb-8">
         Even from afar, I still want to spoil you.
       </p>
 
       <!-- Tombol ikon surat kecil menuju Scene 5 -->
       <button
         type="button"
-        data-goto="scene-5"
+        onclick="goToScene('scene-5')"
         aria-label="Buka surat cinta"
-        class="btn-primary rounded-full px-7 py-3.5 inline-flex items-center gap-2.5 text-sm sm:text-base font-bold tracking-wide cursor-pointer"
+        class="btn-primary relative z-30 rounded-full px-7 py-3.5 inline-flex items-center gap-2.5 text-sm sm:text-base font-bold tracking-wide cursor-pointer"
+        style="touch-action: manipulation;"
       >
         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <rect width="20" height="16" x="2" y="4" rx="2"/>
-          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+          <rect x="2" y="4" width="20" height="16" rx="3" />
+          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
         </svg>
-        <span>Open Letter</span>
+        <span>READ MY LETTER</span>
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M5 12h14"/>
-          <path d="m12 5 7 7-7 7"/>
+          <path d="M5 12h14" />
+          <path d="m12 5 7 7-7 7" />
         </svg>
       </button>
     </section>
 
-    <!-- SCENE 5: SURAT CINTA & POLAROID -->
-    <section id="scene-5" class="scene hidden w-full items-center justify-center">
-      <div class="relative w-full bg-white rounded-3xl shadow-2xl border border-[#f5d4e0] p-6 sm:p-10 md:p-12">
+    <!-- ==========================================
+         SCENE 5: SURAT CINTA & POLAROID
+         ========================================== -->
+    <section id="scene-5" class="scene hidden w-full max-w-4xl">
+      <div class="relative bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl border border-[#f3d9e3] p-6 sm:p-10 md:p-12 overflow-hidden">
 
         <!-- Tombol Home di pojok kanan atas -->
         <button
           type="button"
-          data-goto="scene-1"
+          onclick="goToScene('scene-1')"
           aria-label="Kembali ke awal"
-          class="absolute top-4 right-4 sm:top-6 sm:right-6 w-11 h-11 rounded-full bg-[#fdf0f5] hover:bg-[#f9dce7] text-[#8c3354] flex items-center justify-center transition-all shadow-sm cursor-pointer"
+          class="absolute top-4 right-4 sm:top-6 sm:right-6 z-30 w-11 h-11 rounded-full bg-[#fdf0f5] hover:bg-[#f9dce7] text-[#8c3354] flex items-center justify-center transition-all shadow-sm cursor-pointer"
+          style="touch-action: manipulation;"
         >
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-            <polyline points="9 22 9 12 15 12 15 22"/>
+            <path d="M3 10.5 12 3l9 7.5" />
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
           </svg>
         </button>
 
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-10 items-center pt-6 md:pt-0">
-
-          <!-- Kolom kiri: 2 Polaroid + Stiker Snoopy -->
-          <div class="md:col-span-5 flex flex-col items-center justify-center relative">
-            <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center">
-              <!-- Polaroid 1 (belakang, miring kiri) -->
-              <div class="polaroid absolute top-2 left-2 sm:left-0 w-40 sm:w-44 p-2 pb-7 rounded-lg -rotate-6 z-10">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-10 items-center">
+          <!-- Kolom Kiri: 2 Bingkai Polaroid + Stiker Karakter -->
+          <div class="md:col-span-5 flex flex-col items-center relative pt-2 pb-4">
+            <div class="relative w-full max-w-[270px] h-[250px] sm:h-[270px] flex items-center justify-center">
+              <!-- Polaroid 1 (Belakang Kiri) -->
+              <div class="polaroid absolute top-2 left-0 w-40 sm:w-44" style="transform: rotate(-8deg);">
                 <img
-                  id="polaroid-img-1"
-                  src="https://placehold.co/320x320/fde8ee/8c3354?text=Our+Photo+1"
+                  id="polaroid-1"
+                  src="https://placehold.co/320x320/fde8ee/8c3354?text=Us+Photo+1"
                   alt="Foto Pasangan 1"
-                  class="w-full h-36 sm:h-40 object-cover rounded"
                   onerror="this.src='https://placehold.co/320x320/fde8ee/8c3354?text=Photo+1'"
+                  class="w-full h-36 sm:h-40 object-cover rounded-md bg-[#fde8ee]"
                 />
-                <p id="polaroid-cap-1" class="text-[11px] sm:text-xs text-center text-[#8c3354] font-semibold mt-2">My favorite view</p>
+                <p id="caption-1" class="font-display text-xs text-center text-[#8c3354] mt-2">My favorite memory</p>
               </div>
 
-              <!-- Polaroid 2 (depan, miring kanan) -->
-              <div class="polaroid absolute bottom-4 right-2 sm:right-0 w-40 sm:w-44 p-2 pb-7 rounded-lg rotate-6 z-15">
+              <!-- Polaroid 2 (Depan Kanan) -->
+              <div class="polaroid absolute bottom-1 right-0 w-40 sm:w-44 z-10" style="transform: rotate(7deg);">
                 <img
-                  id="polaroid-img-2"
-                  src="https://placehold.co/320x320/f8d7e3/8c3354?text=Our+Photo+2"
+                  id="polaroid-2"
+                  src="https://placehold.co/320x320/f8d7e3/8c3354?text=Us+Photo+2"
                   alt="Foto Pasangan 2"
-                  class="w-full h-36 sm:h-40 object-cover rounded"
                   onerror="this.src='https://placehold.co/320x320/f8d7e3/8c3354?text=Photo+2'"
+                  class="w-full h-36 sm:h-40 object-cover rounded-md bg-[#f8d7e3]"
                 />
-                <p id="polaroid-cap-2" class="text-[11px] sm:text-xs text-center text-[#8c3354] font-semibold mt-2">Miles apart, hearts close</p>
+                <p id="caption-2" class="font-display text-xs text-center text-[#8c3354] mt-2">Always with you</p>
               </div>
             </div>
 
             <!-- Stiker karakter di bagian kiri bawah -->
-            <div class="w-24 h-24 sm:w-28 sm:h-28 -mt-4 self-start sm:ml-4 animate-float pointer-events-none">
+            <div class="self-start sm:ml-2 -mt-6 z-20 w-24 h-24 sm:w-28 sm:h-28 float-slow">
               <img
                 id="img-scene-5"
                 src="https://i.postimg.cc/jD1fFht3/1798720449694.png"
-                alt="Snoopy Memegang Hati"
+                alt="Snoopy Surat Cinta"
                 referrerpolicy="no-referrer"
-                class="w-full h-full object-contain rounded-xl"
+                class="w-full h-full object-contain select-none"
               />
             </div>
           </div>
 
-          <!-- Kolom kanan: Surat Cinta dengan efek Typewriter -->
-          <div class="md:col-span-7 flex flex-col justify-center text-left">
-            <h2 class="text-2xl sm:text-3xl font-bold tracking-wide uppercase mb-4 text-[#8c3354]">
+          <!-- Kolom Kanan: Surat Cinta dengan Animasi Typewriter -->
+          <div class="md:col-span-7 text-left pr-2">
+            <h2 class="font-display text-2xl sm:text-3xl font-bold text-[#8c3354] mb-4 tracking-wide uppercase">
               TO MY SWEETEST LOVE,
             </h2>
 
-            <div class="text-sm sm:text-base leading-relaxed text-[#5c3c49] min-h-[180px] whitespace-pre-line font-medium">
-              <span id="typewriter-text"></span><span id="typewriter-cursor" class="type-cursor"></span>
+            <div class="min-h-[175px] sm:min-h-[195px]">
+              <p id="letterText" class="text-[#5e3a48] text-sm sm:text-base leading-relaxed whitespace-pre-line font-medium type-cursor"></p>
             </div>
 
-            <p id="letter-closing" class="mt-6 font-display text-lg sm:text-xl font-semibold text-[#8c3354] opacity-0 transition-opacity duration-700">
+            <p id="letterSignature" class="font-display text-lg sm:text-xl font-semibold text-[#8c3354] mt-6 opacity-0 transition-opacity duration-700">
               All my love, always.
             </p>
           </div>
@@ -395,28 +438,30 @@
   <button
     id="musicToggleBtn"
     type="button"
+    onclick="toggleMusic()"
     aria-label="Putar atau hentikan musik"
     class="fixed bottom-5 right-5 z-50 w-12 h-12 rounded-full bg-white/95 hover:bg-white border border-[#e7c5d3] shadow-lg flex items-center justify-center text-[#8c3354] transition-all hover:scale-105 cursor-pointer"
+    style="touch-action: manipulation;"
   >
     <!-- Ikon mute (default) -->
-    <svg id="icon-music-off" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M9 18V5l12-2v13"/>
-      <circle cx="6" cy="18" r="3"/>
-      <circle cx="18" cy="16" r="3"/>
-      <line x1="3" y1="3" x2="21" y2="21"/>
+    <svg id="iconMuted" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 18V5l12-2v13" />
+      <circle cx="6" cy="18" r="3" />
+      <circle cx="18" cy="16" r="3" />
+      <line x1="2" y1="2" x2="22" y2="22" />
     </svg>
-    <!-- Ikon play -->
-    <svg id="icon-music-on" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M9 18V5l12-2v13"/>
-      <circle cx="6" cy="18" r="3"/>
-      <circle cx="18" cy="16" r="3"/>
+    <!-- Ikon playing -->
+    <svg id="iconPlaying" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 18V5l12-2v13" />
+      <circle cx="6" cy="18" r="3" />
+      <circle cx="18" cy="16" r="3" />
     </svg>
   </button>
 
   <script>
-    // =========================================================
-    // AREA KUSTOMISASI MUDAH (Ubah link gambar & teks di sini!)
-    // =========================================================
+    /* =========================================================================
+       PENGATURAN KUSTOM (UBAH LINK GAMBAR & TEKS SURAT DI SINI DENGAN MUDAH)
+       ========================================================================= */
     const CONFIG = {
       // 1. Link gambar Snoopy dari Postimages (Scene 1 & 2 sudah ditukar)
       stickers: {
@@ -427,23 +472,31 @@
         scene5: 'https://i.postimg.cc/jD1fFht3/1798720449694.png'
       },
 
-      // 2. Link foto pasangan untuk 2 bingkai Polaroid di Scene 5
+      // 2. Link foto pasangan untuk bingkai Polaroid di Scene 5
       polaroids: {
-        photo1: 'https://placehold.co/320x320/fde8ee/8c3354?text=Our+Photo+1',
-        caption1: 'My favorite view',
-        photo2: 'https://placehold.co/320x320/f8d7e3/8c3354?text=Our+Photo+2',
-        caption2: 'Miles apart, hearts close'
+        photo1: 'https://placehold.co/320x320/fde8ee/8c3354?text=Us+Photo+1',
+        caption1: 'My favorite memory',
+        photo2: 'https://placehold.co/320x320/f8d7e3/8c3354?text=Us+Photo+2',
+        caption2: 'Always with you'
       },
 
-      // 3. Teks surat cinta LDR (ditampilkan dengan efek typewriter)
-      letterText:
-        "Even though miles stretch between us right now, you are still the very first thought that warms my morning and the sweetest comfort before I fall asleep.\n\n" +
-        "Thank you for every late-night call, every silly laugh, and for loving me so patiently from afar. Every day spent apart is just one day closer to finally holding your hand again.\n\n" +
-        "Until then, keep this little surprise close to your heart whenever you miss me.",
-      letterClosing: "All my love, always."
+      // 3. Isi surat cinta romantis (bisa langsung diganti sesuai keinginan)
+      letter: `Being miles apart is never easy, yet every single day you somehow manage to feel so close to my heart.
+
+Thank you for being my safe place, my favorite notification, and the sweetest part of my days. Until the moment we finally close this distance and I can hold your hand for real, please keep smiling for me.
+
+No matter how many kilometers are between us, my heart is always right where you are.`,
+
+      // 4. Kalimat penutup surat
+      signature: 'All my love, always.',
+
+      // Kecepatan efek typewriter (ms per huruf)
+      typeSpeed: 28
     };
 
-    // Terapkan konfigurasi ke elemen HTML
+    /* =========================================================================
+       PENERAPAN KONFIGURASI KE HALAMAN
+       ========================================================================= */
     function applyConfig() {
       const s1 = document.getElementById('img-scene-1');
       const s2 = document.getElementById('img-scene-2');
@@ -451,42 +504,4 @@
       const s4 = document.getElementById('img-scene-4');
       const s5 = document.getElementById('img-scene-5');
 
-      if (s1 && CONFIG.stickers.scene1) s1.src = CONFIG.stickers.scene1;
-      if (s2 && CONFIG.stickers.scene2) s2.src = CONFIG.stickers.scene2;
-      if (s3 && CONFIG.stickers.scene3) s3.src = CONFIG.stickers.scene3;
-      if (s4 && CONFIG.stickers.scene4) s4.src = CONFIG.stickers.scene4;
-      if (s5 && CONFIG.stickers.scene5) s5.src = CONFIG.stickers.scene5;
-
-      const p1 = document.getElementById('polaroid-img-1');
-      const c1 = document.getElementById('polaroid-cap-1');
-      const p2 = document.getElementById('polaroid-img-2');
-      const c2 = document.getElementById('polaroid-cap-2');
-      const closing = document.getElementById('letter-closing');
-
-      if (p1) p1.src = CONFIG.polaroids.photo1;
-      if (c1) c1.textContent = CONFIG.polaroids.caption1;
-      if (p2) p2.src = CONFIG.polaroids.photo2;
-      if (c2) c2.textContent = CONFIG.polaroids.caption2;
-      if (closing) closing.textContent = CONFIG.letterClosing;
-    }
-
-    // Navigasi antar scene
-    let typewriterTimer = null;
-
-    function goToScene(targetId) {
-      const allScenes = document.querySelectorAll('.scene');
-      allScenes.forEach((sec) => {
-        sec.classList.remove('flex', 'scene-animate');
-        sec.classList.add('hidden');
-      });
-
-      const target = document.getElementById(targetId);
-      if (target) {
-        target.classList.remove('hidden');
-        target.classList.add('flex');
-        // Memicu ulang animasi masuk
-        void target.offsetWidth;
-        target.classList.add('scene-animate');
-      }
-
-      if (targetId ==
+      if (s1 && CONFIG.stickers.scene1) s1.
