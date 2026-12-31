@@ -1,507 +1,1025 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A Tiny Surprise For You</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Tiny Surprise For You</title>
 
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <!-- Google Fonts: Fredoka (playful rounded display) & Inter (clean sans-serif) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg-start: #fde8ee;
+  --bg-end: #f8d7e3;
+  --accent: #8c3354;
+  --dark: #702642;
+  --soft: #6e4555;
+}
 
-  <!-- Tone.js untuk musik kotak musik lembut (opsional, tanpa URL audio eksternal) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
 
-  <style>
-    :root {
-      --bg-start: #fde8ee;
-      --bg-end: #f8d7e3;
-      --accent: #8c3354;
-      --accent-dark: #702642;
-      --text-soft: #6e4555;
-    }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: linear-gradient(
+    135deg,
+    var(--bg-start),
+    var(--bg-end)
+  );
+  font-family: Inter, Arial, sans-serif;
+  color: var(--accent);
+  overflow-x: hidden;
+}
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+main {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 896px;
+  margin: auto;
+}
 
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: 'Inter', sans-serif;
-      background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
-      color: var(--accent);
-      overflow-x: hidden;
-    }
+/* NAVIGASI SCENE */
 
-    .font-display {
-      font-family: 'Fredoka', sans-serif;
-    }
+.scene {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  max-width: 480px;
+  margin: auto;
+  padding: 32px 16px;
+  animation: fade .45s ease both;
+}
 
-    /* Animasi perpindahan scene */
-    .scene {
-      animation: sceneFadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
+.scene.active {
+  display: flex;
+}
 
-    @keyframes sceneFadeIn {
-      from {
-        opacity: 0;
-        transform: translateY(14px) scale(0.98);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-    }
+#scene-5.active {
+  display: block;
+  max-width: 896px;
+  padding: 0;
+  text-align: left;
+}
 
-    /* Tombol Utama & Sekunder */
-    .btn-primary {
-      background-color: var(--accent);
-      color: #ffffff;
-      box-shadow: 0 8px 20px rgba(140, 51, 84, 0.22);
-      transition: all 0.22s ease;
-    }
+@keyframes fade {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
 
-    .btn-primary:hover {
-      background-color: var(--accent-dark);
-      transform: translateY(-2px);
-      box-shadow: 0 12px 24px rgba(140, 51, 84, 0.3);
-    }
+/* TEXT */
 
-    .btn-primary:active {
-      transform: translateY(0) scale(0.98);
-    }
+h1, h2, .display {
+  font-family: Fredoka, Arial, sans-serif;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.2;
+}
 
-    .btn-secondary {
-      background-color: #ffffff;
-      color: var(--accent);
-      border: 1.5px solid #e6c6d2;
-      box-shadow: 0 6px 16px rgba(140, 51, 84, 0.08);
-      transition: all 0.22s ease;
-    }
+h1, h2 {
+  font-size: clamp(27px, 5vw, 38px);
+  margin: 0 0 12px;
+}
 
-    .btn-secondary:hover {
-      background-color: #fff6f9;
-      border-color: #d69fb5;
-      transform: translateY(-2px);
-    }
+p {
+  margin: 0;
+}
 
-    .btn-secondary:active {
-      transform: translateY(0) scale(0.98);
-    }
+.sub {
+  color: var(--soft);
+  font-size: clamp(16px, 3vw, 18px);
+  font-weight: 500;
+  margin: 0 0 28px;
+}
 
-    /* Animasi stiker mengapung / melompat lembut */
-    .float-slow {
-      animation: floatSlow 3.2s ease-in-out infinite;
-    }
+/* STICKER */
 
-    @keyframes floatSlow {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-8px); }
-    }
+.sticker {
+  width: clamp(170px, 40vw, 220px);
+  height: clamp(170px, 40vw, 220px);
+  object-fit: contain;
+  display: block;
+}
 
-    .bounce-happy {
-      animation: bounceHappy 1.8s ease-in-out infinite;
-    }
+.sticker-wrap {
+  position: relative;
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
-    @keyframes bounceHappy {
-      0%, 100% { transform: translateY(0) rotate(0deg); }
-      25% { transform: translateY(-10px) rotate(-2deg); }
-      75% { transform: translateY(-6px) rotate(2deg); }
-    }
+.float {
+  animation: float 3.2s ease-in-out infinite;
+}
 
-    /* Hati melayang di latar belakang */
-    .floating-hearts {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 0;
-    }
+.bounce {
+  animation: bounce 1.8s ease-in-out infinite;
+}
 
-    .heart-particle {
-      position: absolute;
-      bottom: -40px;
-      opacity: 0;
-      animation: riseHeart linear infinite;
-    }
+@keyframes float {
+  50% {
+    transform: translateY(-8px);
+  }
+}
 
-    @keyframes riseHeart {
-      0% {
-        transform: translateY(0) scale(0.8) rotate(0deg);
-        opacity: 0;
-      }
-      15% {
-        opacity: 0.55;
-      }
-      85% {
-        opacity: 0.45;
-      }
-      100% {
-        transform: translateY(-110vh) scale(1.15) rotate(25deg);
-        opacity: 0;
-      }
-    }
+@keyframes bounce {
+  25% {
+    transform: translateY(-10px) rotate(-2deg);
+  }
+  75% {
+    transform: translateY(-6px) rotate(2deg);
+  }
+}
 
-    /* Kursor animasi typewriter */
-    .type-cursor::after {
-      content: '|';
-      color: var(--accent);
-      animation: blinkCursor 0.8s steps(2, start) infinite;
-      margin-left: 2px;
-    }
+/* BUTTON */
 
-    @keyframes blinkCursor {
-      to { opacity: 0; }
-    }
+button {
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  border: 0;
+  color: inherit;
+}
 
-    /* Polaroid frame styling */
-    .polaroid {
-      background: #ffffff;
-      padding: 10px 10px 26px 10px;
-      border-radius: 10px;
-      border: 1px solid #f2dce5;
-      box-shadow: 0 12px 26px rgba(140, 51, 84, 0.14);
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
-    }
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 14px 30px;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: .06em;
+  background: var(--accent);
+  color: white;
+  box-shadow: 0 8px 20px #8c335438;
+  transition: background .2s, transform .2s;
+}
 
-    .polaroid:hover {
-      transform: rotate(0deg) scale(1.04) !important;
-      z-index: 20;
-      box-shadow: 0 16px 32px rgba(140, 51, 84, 0.22);
-    }
-  </style>
+.btn:hover {
+  background: var(--dark);
+  transform: translateY(-2px);
+}
+
+.btn:active {
+  transform: scale(.98);
+}
+
+.secondary {
+  background: white;
+  color: var(--accent);
+  border: 1.5px solid #e6c6d2;
+}
+
+.secondary:hover {
+  background: #fff6f9;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+button:focus-visible {
+  outline: 3px solid #a83c67;
+  outline-offset: 4px;
+}
+
+/* FLOATING HEARTS */
+
+.hearts {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.particle {
+  position: absolute;
+  bottom: -40px;
+  opacity: 0;
+  animation: rise linear infinite;
+}
+
+@keyframes rise {
+  0% {
+    transform: translateY(0) scale(.8);
+    opacity: 0;
+  }
+  15% {
+    opacity: .5;
+  }
+  85% {
+    opacity: .4;
+  }
+  100% {
+    transform: translateY(-110vh) scale(1.15) rotate(25deg);
+    opacity: 0;
+  }
+}
+
+.decor {
+  position: absolute;
+  font-size: 22px;
+  pointer-events: none;
+}
+
+.tl { top: 0; left: 0; }
+.tr { top: 0; right: 0; }
+.bl { bottom: 0; left: 0; }
+.br { bottom: 0; right: 0; }
+
+/* FLOWER */
+
+.flowers {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.flowers .sticker {
+  width: clamp(140px, 37vw, 205px);
+}
+
+.flower {
+  width: clamp(65px, 20vw, 100px);
+  height: auto;
+}
+
+/* LETTER */
+
+.letter-card {
+  position: relative;
+  background: #fffffff2;
+  border: 1px solid #f3d9e3;
+  border-radius: 28px;
+  box-shadow: 0 18px 48px #8c33542b;
+  padding: 60px 24px 32px;
+  overflow: hidden;
+}
+
+.home, .music {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fdf0f5;
+  color: var(--accent);
+  width: 44px;
+  height: 44px;
+  box-shadow: 0 4px 12px #8c335424;
+}
+
+.home {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+
+.music {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 5;
+  background: white;
+  border: 1px solid #e7c5d3;
+  width: 48px;
+  height: 48px;
+}
+
+svg {
+  display: block;
+}
+
+.icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.letter-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: center;
+}
+
+.photos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.frames {
+  position: relative;
+  width: min(100%, 270px);
+  height: 260px;
+}
+
+/* POLAROID */
+
+.polaroid {
+  position: absolute;
+  width: 160px;
+  background: white;
+  padding: 9px 9px 20px;
+  border: 1px solid #f2dce5;
+  border-radius: 10px;
+  box-shadow: 0 12px 26px #8c335424;
+  transition: transform .2s;
+}
+
+.polaroid:hover {
+  transform: rotate(0) scale(1.04) !important;
+  z-index: 3;
+}
+
+.polaroid img {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #fde8ee;
+}
+
+.polaroid p {
+  font-family: Fredoka, Arial, sans-serif;
+  text-align: center;
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+.p1 {
+  top: 4px;
+  left: 0;
+  transform: rotate(-8deg);
+}
+
+.p2 {
+  bottom: 4px;
+  right: 0;
+  transform: rotate(7deg);
+  z-index: 1;
+}
+
+.small-sticker {
+  width: 100px;
+  height: 100px;
+  object-fit: contain;
+  align-self: flex-start;
+  margin-top: -12px;
+}
+
+.letter-title {
+  font-size: clamp(23px, 4vw, 32px);
+}
+
+/* TYPEWRITER */
+
+#letterText {
+  color: #5e3a48;
+  white-space: pre-line;
+  line-height: 1.65;
+  font-size: 16px;
+  min-height: 160px;
+  overflow-wrap: anywhere;
+}
+
+.cursor::after {
+  content: '|';
+  animation: blink .8s steps(2, start) infinite;
+}
+
+@keyframes blink {
+  to {
+    opacity: 0;
+  }
+}
+
+#letterSignature {
+  font-size: 20px;
+  margin-top: 20px;
+  opacity: 0;
+  transition: opacity .5s;
+}
+
+#letterSignature.show {
+  opacity: 1;
+}
+
+/* RESPONSIVE */
+
+@media (min-width: 720px) {
+  .letter-card {
+    padding: 48px;
+  }
+
+  .letter-grid {
+    grid-template-columns: 5fr 7fr;
+    gap: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+
+  .particle {
+    display: none;
+  }
+}
+</style>
 </head>
-<body class="relative min-h-screen w-full flex items-center justify-center p-4 sm:p-6">
 
-  <!-- Dekorasi hati melayang di latar belakang (pointer-events-none agar tidak menghalangi klik) -->
-  <div id="floatingHearts" class="floating-hearts" aria-hidden="true"></div>
+<body>
 
-  <!-- Container Utama -->
-  <main class="relative z-10 w-full max-w-4xl mx-auto flex items-center justify-center">
+<div id="floatingHearts" class="hearts" aria-hidden="true"></div>
 
-    <!-- ==========================================
-         SCENE 1: PEMBUKA
-         ========================================== -->
-    <section id="scene-1" class="scene flex flex-col items-center text-center w-full max-w-md px-4 py-8">
-      <div class="w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center mb-6 float-slow">
-        <img
-          id="img-scene-1"
-          src="https://i.postimg.cc/gLGLZSHb/1798720259062.png"
-          alt="Snoopy Scene 1"
-          referrerpolicy="no-referrer"
-          class="w-full h-full object-contain select-none"
-        />
-      </div>
+<main>
 
-      <h1 class="font-display text-3xl sm:text-4xl font-bold text-[#8c3354] leading-tight mb-3">
-        Hello, little sweetheart!
-      </h1>
-      <p class="text-[#6e4555] text-base sm:text-lg font-medium mb-8">
-        Wanna unwrap a tiny surprise?
-      </p>
+<!-- SCENE 1 -->
 
-      <div class="relative z-30 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
-        <button
-          type="button"
-          onclick="goToScene('scene-3')"
-          class="btn-primary relative z-30 rounded-full px-8 py-3.5 text-sm sm:text-base font-bold tracking-wider uppercase cursor-pointer"
-          style="touch-action: manipulation;"
-        >
-          YES PLEASE
-        </button>
-        <button
-          type="button"
-          onclick="goToScene('scene-2')"
-          class="btn-secondary relative z-30 rounded-full px-8 py-3.5 text-sm sm:text-base font-bold tracking-wider uppercase cursor-pointer"
-          style="touch-action: manipulation;"
-        >
-          NO, SORRY
-        </button>
-      </div>
-    </section>
+<section id="scene-1" class="scene active">
 
-    <!-- ==========================================
-         SCENE 2: REAKSI PENOLAKAN
-         ========================================== -->
-    <section id="scene-2" class="scene hidden flex-col items-center text-center w-full max-w-md px-4 py-8">
-      <div class="w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center mb-6">
-        <img
-          id="img-scene-2"
-          src="https://i.postimg.cc/B81F91vX/1798720235550.png"
-          alt="Snoopy Sedih"
-          referrerpolicy="no-referrer"
-          class="w-full h-full object-contain select-none"
-        />
-      </div>
+  <div class="sticker-wrap float">
+    <img
+      class="sticker"
+      id="img-scene-1"
+      alt="Snoopy"
+      src="https://i.postimg.cc/gLGLZSHb/1798720259062.png"
+    >
+  </div>
 
-      <h2 class="font-display text-3xl sm:text-4xl font-bold text-[#8c3354] leading-tight mb-3 uppercase">
-        AWW, SNOOPY FEELS BLUE!
-      </h2>
-      <p class="text-[#6e4555] text-base sm:text-lg font-medium mb-8">
-        He was excited to make you smile
-      </p>
+  <h1>Hello, little sweetheart!</h1>
 
-      <button
-        type="button"
-        onclick="goToScene('scene-1')"
-        class="btn-primary relative z-30 rounded-full px-8 py-3.5 text-sm sm:text-base font-bold tracking-wider uppercase cursor-pointer"
-        style="touch-action: manipulation;"
-      >
-        OKAY, LET ME SEE
-      </button>
-    </section>
+  <p class="sub">
+    Wanna unwrap a tiny surprise?
+  </p>
 
-    <!-- ==========================================
-         SCENE 3: REAKSI SETUJU
-         ========================================== -->
-    <section id="scene-3" class="scene hidden flex-col items-center text-center w-full max-w-md px-4 py-8">
-      <div class="relative w-48 h-48 sm:w-56 sm:h-56 flex items-center justify-center mb-6">
-        <!-- Dekorasi hati & bunga kecil -->
-        <span class="absolute top-1 left-2 text-2xl animate-pulse" aria-hidden="true">🌸</span>
-        <span class="absolute top-4 right-3 text-xl animate-bounce" aria-hidden="true">💕</span>
-        <span class="absolute bottom-3 left-3 text-xl animate-bounce" aria-hidden="true">💗</span>
-        <span class="absolute bottom-2 right-4 text-2xl animate-pulse" aria-hidden="true">🌷</span>
+  <div class="actions">
+    <button type="button" class="btn" data-scene="scene-3">
+      YES PLEASE
+    </button>
 
-        <img
-          id="img-scene-3"
-          src="https://i.postimg.cc/vxGxVqtB/1798720352024.png"
-          alt="Snoopy Senang"
-          referrerpolicy="no-referrer"
-          class="w-44 h-44 sm:w-52 sm:h-52 object-contain select-none bounce-happy"
-        />
-      </div>
+    <button type="button" class="btn secondary" data-scene="scene-2">
+      NO, SORRY
+    </button>
+  </div>
 
-      <h2 class="font-display text-3xl sm:text-4xl font-bold text-[#8c3354] leading-tight mb-3 uppercase">
-        YAYY, YOU SAID YES
-      </h2>
-      <p class="text-[#6e4555] text-base sm:text-lg font-medium mb-8">
-        He has something special for you!
-      </p>
+</section>
 
-      <button
-        type="button"
-        onclick="goToScene('scene-4')"
-        class="btn-primary relative z-30 rounded-full px-8 py-3.5 text-sm sm:text-base font-bold tracking-wider uppercase cursor-pointer"
-        style="touch-action: manipulation;"
-      >
-        UNWRAP MY SURPRISE!
-      </button>
-    </section>
+<!-- SCENE 2 -->
 
-    <!-- ==========================================
-         SCENE 4: BUNGA VIRTUAL
-         ========================================== -->
-    <section id="scene-4" class="scene hidden flex-col items-center text-center w-full max-w-lg px-4 py-8">
-      <div class="flex items-end justify-center gap-3 sm:gap-5 mb-6">
-        <div class="w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center float-slow">
-          <img
-            id="img-scene-4"
-            src="https://i.postimg.cc/VSbtQbNY/1798720411116.png"
-            alt="Snoopy Membawa Bunga"
-            referrerpolicy="no-referrer"
-            class="w-full h-full object-contain select-none"
-          />
-        </div>
-        <!-- Ilustrasi SVG Pot Bunga Pink -->
-        <div class="w-24 sm:w-28 -ml-2 mb-1">
-          <svg viewBox="0 0 120 140" class="w-full h-auto drop-shadow-sm" aria-hidden="true">
-            <path d="M60 95 L60 45" stroke="#5a9a68" stroke-width="5" stroke-linecap="round" />
-            <path d="M60 72 C45 70, 38 58, 42 50 C52 50, 58 60, 60 72 Z" fill="#6fb37f" />
-            <path d="M60 78 C75 76, 84 64, 80 56 C70 56, 63 66, 60 78 Z" fill="#6fb37f" />
-            <circle cx="60" cy="30" r="11" fill="#f48fb1" />
-            <circle cx="46" cy="40" r="11" fill="#f48fb1" />
-            <circle cx="74" cy="40" r="11" fill="#f48fb1" />
-            <circle cx="51" cy="54" r="11" fill="#f48fb1" />
-            <circle cx="69" cy="54" r="11" fill="#f48fb1" />
-            <circle cx="60" cy="42" r="9" fill="#ffe082" />
-            <rect x="28" y="92" width="64" height="12" rx="6" fill="#d97a98" />
-            <path d="M35 104 L85 104 L78 134 C77 137 74 139 71 139 L49 139 C46 139 43 137 42 134 Z" fill="#e894ae" />
-          </svg>
-        </div>
-      </div>
+<section id="scene-2" class="scene">
 
-      <h2 class="font-display text-3xl sm:text-4xl font-bold text-[#8c3354] leading-tight mb-3 uppercase">
-        FLOWERS FROM ME TO YOU
-      </h2>
-      <p class="text-[#6e4555] text-base sm:text-lg font-medium mb-8">
-        Even from afar, I still want to spoil you.
-      </p>
+  <div class="sticker-wrap">
+    <img
+      class="sticker"
+      id="img-scene-2"
+      alt="Snoopy"
+      src="https://i.postimg.cc/B81F91vX/1798720235550.png"
+    >
+  </div>
 
-      <!-- Tombol ikon surat kecil menuju Scene 5 -->
-      <button
-        type="button"
-        onclick="goToScene('scene-5')"
-        aria-label="Buka surat cinta"
-        class="btn-primary relative z-30 rounded-full px-7 py-3.5 inline-flex items-center gap-2.5 text-sm sm:text-base font-bold tracking-wide cursor-pointer"
-        style="touch-action: manipulation;"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="2" y="4" width="20" height="16" rx="3" />
-          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-        </svg>
-        <span>READ MY LETTER</span>
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M5 12h14" />
-          <path d="m12 5 7 7-7 7" />
-        </svg>
-      </button>
-    </section>
+  <h2>AWW, SNOOPY FEELS BLUE!</h2>
 
-    <!-- ==========================================
-         SCENE 5: SURAT CINTA & POLAROID
-         ========================================== -->
-    <section id="scene-5" class="scene hidden w-full max-w-4xl">
-      <div class="relative bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl border border-[#f3d9e3] p-6 sm:p-10 md:p-12 overflow-hidden">
+  <p class="sub">
+    He was excited to make you smile
+  </p>
 
-        <!-- Tombol Home di pojok kanan atas -->
-        <button
-          type="button"
-          onclick="goToScene('scene-1')"
-          aria-label="Kembali ke awal"
-          class="absolute top-4 right-4 sm:top-6 sm:right-6 z-30 w-11 h-11 rounded-full bg-[#fdf0f5] hover:bg-[#f9dce7] text-[#8c3354] flex items-center justify-center transition-all shadow-sm cursor-pointer"
-          style="touch-action: manipulation;"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 10.5 12 3l9 7.5" />
-            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
-          </svg>
-        </button>
-
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-10 items-center">
-          <!-- Kolom Kiri: 2 Bingkai Polaroid + Stiker Karakter -->
-          <div class="md:col-span-5 flex flex-col items-center relative pt-2 pb-4">
-            <div class="relative w-full max-w-[270px] h-[250px] sm:h-[270px] flex items-center justify-center">
-              <!-- Polaroid 1 (Belakang Kiri) -->
-              <div class="polaroid absolute top-2 left-0 w-40 sm:w-44" style="transform: rotate(-8deg);">
-                <img
-                  id="polaroid-1"
-                  src="https://placehold.co/320x320/fde8ee/8c3354?text=Us+Photo+1"
-                  alt="Foto Pasangan 1"
-                  onerror="this.src='https://placehold.co/320x320/fde8ee/8c3354?text=Photo+1'"
-                  class="w-full h-36 sm:h-40 object-cover rounded-md bg-[#fde8ee]"
-                />
-                <p id="caption-1" class="font-display text-xs text-center text-[#8c3354] mt-2">My favorite memory</p>
-              </div>
-
-              <!-- Polaroid 2 (Depan Kanan) -->
-              <div class="polaroid absolute bottom-1 right-0 w-40 sm:w-44 z-10" style="transform: rotate(7deg);">
-                <img
-                  id="polaroid-2"
-                  src="https://placehold.co/320x320/f8d7e3/8c3354?text=Us+Photo+2"
-                  alt="Foto Pasangan 2"
-                  onerror="this.src='https://placehold.co/320x320/f8d7e3/8c3354?text=Photo+2'"
-                  class="w-full h-36 sm:h-40 object-cover rounded-md bg-[#f8d7e3]"
-                />
-                <p id="caption-2" class="font-display text-xs text-center text-[#8c3354] mt-2">Always with you</p>
-              </div>
-            </div>
-
-            <!-- Stiker karakter di bagian kiri bawah -->
-            <div class="self-start sm:ml-2 -mt-6 z-20 w-24 h-24 sm:w-28 sm:h-28 float-slow">
-              <img
-                id="img-scene-5"
-                src="https://i.postimg.cc/jD1fFht3/1798720449694.png"
-                alt="Snoopy Surat Cinta"
-                referrerpolicy="no-referrer"
-                class="w-full h-full object-contain select-none"
-              />
-            </div>
-          </div>
-
-          <!-- Kolom Kanan: Surat Cinta dengan Animasi Typewriter -->
-          <div class="md:col-span-7 text-left pr-2">
-            <h2 class="font-display text-2xl sm:text-3xl font-bold text-[#8c3354] mb-4 tracking-wide uppercase">
-              TO MY SWEETEST LOVE,
-            </h2>
-
-            <div class="min-h-[175px] sm:min-h-[195px]">
-              <p id="letterText" class="text-[#5e3a48] text-sm sm:text-base leading-relaxed whitespace-pre-line font-medium type-cursor"></p>
-            </div>
-
-            <p id="letterSignature" class="font-display text-lg sm:text-xl font-semibold text-[#8c3354] mt-6 opacity-0 transition-opacity duration-700">
-              All my love, always.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Tombol Toggle Musik Latar (pojok kanan bawah) -->
-  <button
-    id="musicToggleBtn"
-    type="button"
-    onclick="toggleMusic()"
-    aria-label="Putar atau hentikan musik"
-    class="fixed bottom-5 right-5 z-50 w-12 h-12 rounded-full bg-white/95 hover:bg-white border border-[#e7c5d3] shadow-lg flex items-center justify-center text-[#8c3354] transition-all hover:scale-105 cursor-pointer"
-    style="touch-action: manipulation;"
-  >
-    <!-- Ikon mute (default) -->
-    <svg id="iconMuted" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M9 18V5l12-2v13" />
-      <circle cx="6" cy="18" r="3" />
-      <circle cx="18" cy="16" r="3" />
-      <line x1="2" y1="2" x2="22" y2="22" />
-    </svg>
-    <!-- Ikon playing -->
-    <svg id="iconPlaying" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M9 18V5l12-2v13" />
-      <circle cx="6" cy="18" r="3" />
-      <circle cx="18" cy="16" r="3" />
-    </svg>
+  <button type="button" class="btn" data-scene="scene-1">
+    BACK TO START
   </button>
 
-  <script>
-    /* =========================================================================
-       PENGATURAN KUSTOM (UBAH LINK GAMBAR & TEKS SURAT DI SINI DENGAN MUDAH)
-       ========================================================================= */
-    const CONFIG = {
-      // 1. Link gambar Snoopy dari Postimages (Scene 1 & 2 sudah ditukar)
-      stickers: {
-        scene1: 'https://i.postimg.cc/gLGLZSHb/1798720259062.png',
-        scene2: 'https://i.postimg.cc/B81F91vX/1798720235550.png',
-        scene3: 'https://i.postimg.cc/vxGxVqtB/1798720352024.png',
-        scene4: 'https://i.postimg.cc/VSbtQbNY/1798720411116.png',
-        scene5: 'https://i.postimg.cc/jD1fFht3/1798720449694.png'
-      },
+</section>
 
-      // 2. Link foto pasangan untuk bingkai Polaroid di Scene 5
-      polaroids: {
-        photo1: 'https://placehold.co/320x320/fde8ee/8c3354?text=Us+Photo+1',
-        caption1: 'My favorite memory',
-        photo2: 'https://placehold.co/320x320/f8d7e3/8c3354?text=Us+Photo+2',
-        caption2: 'Always with you'
-      },
+<!-- SCENE 3 -->
 
-      // 3. Isi surat cinta romantis (bisa langsung diganti sesuai keinginan)
-      letter: `Being miles apart is never easy, yet every single day you somehow manage to feel so close to my heart.
+<section id="scene-3" class="scene">
+
+  <div class="sticker-wrap">
+
+    <span class="decor tl">🌸</span>
+    <span class="decor tr">💕</span>
+    <span class="decor bl">💗</span>
+    <span class="decor br">🌷</span>
+
+    <img
+      class="sticker bounce"
+      id="img-scene-3"
+      alt="Snoopy"
+      src="https://i.postimg.cc/vxGxVqtB/1798720352024.png"
+    >
+
+  </div>
+
+  <h2>YAYY, YOU SAID YES</h2>
+
+  <p class="sub">
+    He has something special for you!
+  </p>
+
+  <button type="button" class="btn" data-scene="scene-4">
+    UNWRAP MY SURPRISE!
+  </button>
+
+</section>
+
+<!-- SCENE 4 -->
+
+<section id="scene-4" class="scene">
+
+  <div class="flowers">
+
+    <img
+      class="sticker float"
+      id="img-scene-4"
+      alt="Snoopy"
+      src="https://i.postimg.cc/VSbtQbNY/1798720411116.png"
+    >
+
+    <svg class="flower" viewBox="0 0 120 140" aria-hidden="true">
+
+      <path
+        d="M60 95 L60 45"
+        stroke="#5a9a68"
+        stroke-width="5"
+        stroke-linecap="round"
+      />
+
+      <path
+        d="M60 72 C45 70 38 58 42 50 C52 50 58 60 60 72Z
+           M60 78 C75 76 84 64 80 56 C70 56 63 66 60 78Z"
+        fill="#6fb37f"
+      />
+
+      <g fill="#f48fb1">
+        <circle cx="60" cy="30" r="11"/>
+        <circle cx="46" cy="40" r="11"/>
+        <circle cx="74" cy="40" r="11"/>
+        <circle cx="51" cy="54" r="11"/>
+        <circle cx="69" cy="54" r="11"/>
+      </g>
+
+      <circle cx="60" cy="42" r="9" fill="#ffe082"/>
+
+      <rect
+        x="28" y="92"
+        width="64" height="12"
+        rx="6"
+        fill="#d97a98"
+      />
+
+      <path
+        d="M35 104 L85 104 L78 134 Q76 139 71 139
+           L49 139 Q44 139 42 134Z"
+        fill="#e894ae"
+      />
+
+    </svg>
+
+  </div>
+
+  <h2>FLOWERS FROM ME TO YOU</h2>
+
+  <p class="sub">
+    Even from afar, I still want to spoil you.
+  </p>
+
+  <button type="button" class="btn" data-scene="scene-5">
+    ✉ READ MY LETTER →
+  </button>
+
+</section>
+
+<!-- SCENE 5 -->
+
+<section id="scene-5" class="scene">
+
+  <div class="letter-card">
+
+    <button
+      type="button"
+      class="home"
+      data-scene="scene-1"
+      aria-label="Kembali ke awal"
+    >
+      <svg class="icon" viewBox="0 0 24 24">
+        <path d="M3 10.5 12 3l9 7.5M5 9.5V20h14V9.5"/>
+      </svg>
+    </button>
+
+    <div class="letter-grid">
+
+      <div class="photos">
+
+        <div class="frames">
+
+          <div class="polaroid p1">
+            <img
+              id="polaroid-1"
+              alt="Foto 1"
+              src="https://placehold.co/320x320/fde8ee/8c3354?text=Us+Photo+1"
+            >
+            <p id="caption-1">My favorite memory</p>
+          </div>
+
+          <div class="polaroid p2">
+            <img
+              id="polaroid-2"
+              alt="Foto 2"
+              src="https://placehold.co/320x320/f8d7e3/8c3354?text=Us+Photo+2"
+            >
+            <p id="caption-2">Always with you</p>
+          </div>
+
+        </div>
+
+        <img
+          class="small-sticker float"
+          id="img-scene-5"
+          alt="Snoopy"
+          src="https://i.postimg.cc/jD1fFht3/1798720449694.png"
+        >
+
+      </div>
+
+      <div>
+
+        <h2 class="letter-title">
+          TO MY SWEETEST LOVE,
+        </h2>
+
+        <p id="letterText"></p>
+
+        <p id="letterSignature" class="display"></p>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</section>
+
+</main>
+
+<!-- MUSIC BUTTON -->
+
+<button
+  type="button"
+  id="musicToggleBtn"
+  class="music"
+  aria-label="Putar musik"
+  aria-pressed="false"
+>
+  <svg class="icon" viewBox="0 0 24 24">
+    <path d="M9 18V5l12-2v13"/>
+    <circle cx="6" cy="18" r="3"/>
+    <circle cx="18" cy="16" r="3"/>
+    <path id="muteSlash" d="M2 2l20 20"/>
+  </svg>
+</button>
+
+<script>
+
+/* =========================================
+   KONFIGURASI
+   UBAH FOTO DAN SURAT DI SINI
+========================================= */
+
+const CONFIG = {
+
+  stickers: {
+    scene1: 'https://i.postimg.cc/gLGLZSHb/1798720259062.png',
+    scene2: 'https://i.postimg.cc/B81F91vX/1798720235550.png',
+    scene3: 'https://i.postimg.cc/vxGxVqtB/1798720352024.png',
+    scene4: 'https://i.postimg.cc/VSbtQbNY/1798720411116.png',
+    scene5: 'https://i.postimg.cc/jD1fFht3/1798720449694.png'
+  },
+
+  polaroids: {
+    photo1: 'https://placehold.co/320x320/fde8ee/8c3354?text=Us+Photo+1',
+    caption1: 'My favorite memory',
+
+    photo2: 'https://placehold.co/320x320/f8d7e3/8c3354?text=Us+Photo+2',
+    caption2: 'Always with you'
+  },
+
+  letter: `Being miles apart is never easy, yet every single day you somehow manage to feel so close to my heart.
 
 Thank you for being my safe place, my favorite notification, and the sweetest part of my days. Until the moment we finally close this distance and I can hold your hand for real, please keep smiling for me.
 
 No matter how many kilometers are between us, my heart is always right where you are.`,
 
-      // 4. Kalimat penutup surat
-      signature: 'All my love, always.',
+  signature: 'All my love, always.',
 
-      // Kecepatan efek typewriter (ms per huruf)
-      typeSpeed: 28
-    };
+  typeSpeed: 28
+};
 
-    /* =========================================================================
-       PENERAPAN KONFIGURASI KE HALAMAN
-       ========================================================================= */
-    function applyConfig() {
-      const s1 = document.getElementById('img-scene-1');
-      const s2 = document.getElementById('img-scene-2');
-      const s3 = document.getElementById('img-scene-3');
-      const s4 = document.getElementById('img-scene-4');
-      const s5 = document.getElementById('img-scene-5');
+const $ = id => document.getElementById(id);
 
-      if (s1 && CONFIG.stickers.scene1) s1.
+let typewriterTimer = null;
+
+/* =========================================
+   TYPEWRITER
+========================================= */
+
+function stopTypewriter() {
+  clearTimeout(typewriterTimer);
+  typewriterTimer = null;
+}
+
+function startTypewriter() {
+
+  stopTypewriter();
+
+  const el = $('letterText');
+  const sig = $('letterSignature');
+
+  el.textContent = '';
+  el.classList.add('cursor');
+  sig.classList.remove('show');
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.textContent = CONFIG.letter;
+    el.classList.remove('cursor');
+    sig.classList.add('show');
+    return;
+  }
+
+  let i = 0;
+
+  function next() {
+
+    if (i < CONFIG.letter.length) {
+
+      el.textContent += CONFIG.letter.charAt(i++);
+      typewriterTimer = setTimeout(next, CONFIG.typeSpeed);
+
+    } else {
+
+      el.classList.remove('cursor');
+      sig.classList.add('show');
+
+    }
+
+  }
+
+  typewriterTimer = setTimeout(next, 250);
+
+}
+
+/* =========================================
+   NAVIGASI ANTAR SCENE
+========================================= */
+
+function goToScene(id) {
+
+  const target = $(id);
+
+  if (!target || !target.classList.contains('scene')) {
+    return;
+  }
+
+  stopTypewriter();
+
+  document.querySelectorAll('.scene').forEach(scene => {
+    scene.classList.remove('active');
+  });
+
+  target.classList.add('active');
+
+  window.scrollTo(0, 0);
+
+  if (id === 'scene-5') {
+    startTypewriter();
+  }
+
+}
+
+/* EVENT BUTTON */
+
+document.querySelectorAll('[data-scene]').forEach(btn => {
+
+  btn.addEventListener('click', () => {
+    goToScene(btn.dataset.scene);
+  });
+
+});
+
+/* =========================================
+   APPLY CONFIG
+========================================= */
+
+function applyConfig() {
+
+  Object.entries(CONFIG.stickers).forEach(([key, url]) => {
+
+    const el = $('img-scene-' + key.replace('scene', ''));
+
+    if (el) {
+      el.src = url;
+    }
+
+  });
+
+  $('polaroid-1').src = CONFIG.polaroids.photo1;
+  $('polaroid-2').src = CONFIG.polaroids.photo2;
+
+  $('caption-1').textContent = CONFIG.polaroids.caption1;
+  $('caption-2').textContent = CONFIG.polaroids.caption2;
+
+  $('letterSignature').textContent = CONFIG.signature;
+
+}
+
+/* =========================================
+   FLOATING HEARTS
+========================================= */
+
+function createHearts() {
+
+  const emojis = ['💗', '💕', '🌸', '💖'];
+
+  for (let i = 0; i < 14; i++) {
+
+    const s = document.createElement('span');
+
+    s.className = 'particle';
+    s.textContent = emojis[i % 4];
+
+    s.style.left = Math.random() * 100 + '%';
+    s.style.fontSize = 14 + Math.random() * 14 + 'px';
+    s.style.animationDuration = 9 + Math.random() * 8 + 's';
+    s.style.animationDelay = Math.random() * 8 + 's';
+
+    $('floatingHearts').appendChild(s);
+
+  }
+
+}
+
+/* =========================================
+   BACKGROUND MUSIC
+   TANPA TONE.JS DAN AUDIO EKSTERNAL
+========================================= */
+
+let audioCtx = null;
+let musicTimer = null;
+let playing = false;
+let step = 0;
+
+const notes = [
+  523.25, 659.25, 783.99, 987.77,
+  880, 659.25, 523.25, 392,
+  349.23, 440, 523.25, 659.25,
+  587.33, 392, 493.88, 587.33
+];
+
+function playNote() {
+
+  if (!playing || !audioCtx) {
+    return;
+  }
+
+  const t = audioCtx.currentTime;
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  osc.type = 'sine';
+  osc.frequency.value = notes[step++ % notes.length];
+
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(.12, t + .04);
+  gain.gain.exponentialRampToValueAtTime(.001, t + 1.1);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc.start(t);
+  osc.stop(t + 1.15);
+
+  osc.onended = () => {
+    osc.disconnect();
+    gain.disconnect();
+  };
+
+}
+
+function musicUI() {
+
+  $('musicToggleBtn').setAttribute(
+    'aria-pressed',
+    String(playing)
+  );
+
+  $('musicToggleBtn').setAttribute(
+    'aria-label',
+    playing ? 'Hentikan musik' : 'Putar musik'
+  );
+
+  $('muteSlash').style.display = playing ? 'none' : '';
+
+}
+
+async function toggleMusic() {
+
+  try {
+
+    if (playing) {
+
+      playing = false;
+
+      clearInterval(musicTimer);
+      musicTimer = null;
+
+      if (audioCtx) {
+        await audioCtx.suspend();
+      }
+
+      musicUI();
+      return;
+
+    }
+
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextClass) {
+      throw new Error('Audio tidak tersedia');
+    }
+
+    if (!audioCtx) {
+      audioCtx = new AudioContextClass();
+    }
+
+    await audioCtx.resume();
+
+    playing = true;
+
+    playNote();
+
+    musicTimer = setInterval(playNote, 650);
+
+    musicUI();
+
+  } catch (err) {
+
+    console.warn('Audio tidak dapat diputar:', err);
+
+    playing = false;
+    clearInterval(musicTimer);
+
+    musicUI();
+
+  }
+
+}
+
+$('musicToggleBtn').addEventListener('click', toggleMusic);
+
+/* =========================================
+   INISIALISASI
+========================================= */
+
+applyConfig();
+createHearts();
+goToScene('scene-1');
+
+</script>
+
+</body>
+</html>
