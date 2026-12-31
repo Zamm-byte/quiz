@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -31,11 +32,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: linear-gradient(
-    135deg,
-    var(--bg-start),
-    var(--bg-end)
-  );
+  background: linear-gradient(135deg, var(--bg-start), var(--bg-end));
   font-family: Inter, Arial, sans-serif;
   color: var(--accent);
   overflow-x: hidden;
@@ -48,8 +45,6 @@ main {
   max-width: 896px;
   margin: auto;
 }
-
-/* NAVIGASI SCENE */
 
 .scene {
   display: none;
@@ -75,17 +70,9 @@ main {
 }
 
 @keyframes fade {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; transform: translateY(14px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
-
-/* TEXT */
 
 h1, h2, .display {
   font-family: Fredoka, Arial, sans-serif;
@@ -99,9 +86,7 @@ h1, h2 {
   margin: 0 0 12px;
 }
 
-p {
-  margin: 0;
-}
+p { margin: 0; }
 
 .sub {
   color: var(--soft);
@@ -109,8 +94,6 @@ p {
   font-weight: 500;
   margin: 0 0 28px;
 }
-
-/* STICKER */
 
 .sticker {
   width: clamp(170px, 40vw, 220px);
@@ -127,30 +110,17 @@ p {
   justify-content: center;
 }
 
-.float {
-  animation: float 3.2s ease-in-out infinite;
-}
-
-.bounce {
-  animation: bounce 1.8s ease-in-out infinite;
-}
+.float { animation: float 3.2s ease-in-out infinite; }
+.bounce { animation: bounce 1.8s ease-in-out infinite; }
 
 @keyframes float {
-  50% {
-    transform: translateY(-8px);
-  }
+  50% { transform: translateY(-8px); }
 }
 
 @keyframes bounce {
-  25% {
-    transform: translateY(-10px) rotate(-2deg);
-  }
-  75% {
-    transform: translateY(-6px) rotate(2deg);
-  }
+  25% { transform: translateY(-10px) rotate(-2deg); }
+  75% { transform: translateY(-6px) rotate(2deg); }
 }
-
-/* BUTTON */
 
 button {
   font: inherit;
@@ -182,9 +152,7 @@ button {
   transform: translateY(-2px);
 }
 
-.btn:active {
-  transform: scale(.98);
-}
+.btn:active { transform: scale(.98); }
 
 .secondary {
   background: white;
@@ -192,9 +160,7 @@ button {
   border: 1.5px solid #e6c6d2;
 }
 
-.secondary:hover {
-  background: #fff6f9;
-}
+.secondary:hover { background: #fff6f9; }
 
 .actions {
   display: flex;
@@ -207,8 +173,6 @@ button:focus-visible {
   outline: 3px solid #a83c67;
   outline-offset: 4px;
 }
-
-/* FLOATING HEARTS */
 
 .hearts {
   position: fixed;
@@ -226,16 +190,9 @@ button:focus-visible {
 }
 
 @keyframes rise {
-  0% {
-    transform: translateY(0) scale(.8);
-    opacity: 0;
-  }
-  15% {
-    opacity: .5;
-  }
-  85% {
-    opacity: .4;
-  }
+  0% { transform: translateY(0) scale(.8); opacity: 0; }
+  15% { opacity: .5; }
+  85% { opacity: .4; }
   100% {
     transform: translateY(-110vh) scale(1.15) rotate(25deg);
     opacity: 0;
@@ -253,8 +210,6 @@ button:focus-visible {
 .bl { bottom: 0; left: 0; }
 .br { bottom: 0; right: 0; }
 
-/* FLOWER */
-
 .flowers {
   display: flex;
   align-items: flex-end;
@@ -263,16 +218,12 @@ button:focus-visible {
   margin-bottom: 24px;
 }
 
-.flowers .sticker {
-  width: clamp(140px, 37vw, 205px);
-}
+.flowers .sticker { width: clamp(140px, 37vw, 205px); }
 
 .flower {
   width: clamp(65px, 20vw, 100px);
   height: auto;
 }
-
-/* LETTER */
 
 .letter-card {
   position: relative;
@@ -312,9 +263,7 @@ button:focus-visible {
   height: 48px;
 }
 
-svg {
-  display: block;
-}
+svg { display: block; }
 
 .icon {
   width: 22px;
@@ -344,8 +293,6 @@ svg {
   width: min(100%, 270px);
   height: 260px;
 }
-
-/* POLAROID */
 
 .polaroid {
   position: absolute;
@@ -378,11 +325,7 @@ svg {
   margin-top: 6px;
 }
 
-.p1 {
-  top: 4px;
-  left: 0;
-  transform: rotate(-8deg);
-}
+.p1 { top: 4px; left: 0; transform: rotate(-8deg); }
 
 .p2 {
   bottom: 4px;
@@ -399,11 +342,7 @@ svg {
   margin-top: -12px;
 }
 
-.letter-title {
-  font-size: clamp(23px, 4vw, 32px);
-}
-
-/* TYPEWRITER */
+.letter-title { font-size: clamp(23px, 4vw, 32px); }
 
 #letterText {
   color: #5e3a48;
@@ -419,11 +358,7 @@ svg {
   animation: blink .8s steps(2, start) infinite;
 }
 
-@keyframes blink {
-  to {
-    opacity: 0;
-  }
-}
+@keyframes blink { to { opacity: 0; } }
 
 #letterSignature {
   font-size: 20px;
@@ -432,17 +367,10 @@ svg {
   transition: opacity .5s;
 }
 
-#letterSignature.show {
-  opacity: 1;
-}
-
-/* RESPONSIVE */
+#letterSignature.show { opacity: 1; }
 
 @media (min-width: 720px) {
-  .letter-card {
-    padding: 48px;
-  }
-
+  .letter-card { padding: 48px; }
   .letter-grid {
     grid-template-columns: 5fr 7fr;
     gap: 32px;
@@ -455,10 +383,7 @@ svg {
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
   }
-
-  .particle {
-    display: none;
-  }
+  .particle { display: none; }
 }
 </style>
 </head>
@@ -469,126 +394,60 @@ svg {
 
 <main>
 
-<!-- SCENE 1 -->
-
 <section id="scene-1" class="scene active">
-
   <div class="sticker-wrap float">
-    <img
-      class="sticker"
-      id="img-scene-1"
-      alt="Snoopy"
+    <img class="sticker" id="img-scene-1" alt="Snoopy"
       referrerpolicy="no-referrer"
-      src="https://i.postimg.cc/gLGLZSHb/1798720259062.png"
-    >
+      src="https://i.postimg.cc/grxmmFFd/1798720259062.png">
   </div>
 
   <h1>Hello, little sweetheart!</h1>
-
-  <p class="sub">
-    Wanna unwrap a tiny surprise?
-  </p>
+  <p class="sub">Wanna unwrap a tiny surprise?</p>
 
   <div class="actions">
-    <button type="button" class="btn" data-scene="scene-3">
-      YES PLEASE
-    </button>
-
-    <button type="button" class="btn secondary" data-scene="scene-2">
-      NO, SORRY
-    </button>
+    <button type="button" class="btn" data-scene="scene-3">YES PLEASE</button>
+    <button type="button" class="btn secondary" data-scene="scene-2">NO, SORRY</button>
   </div>
-
 </section>
 
-<!-- SCENE 2 -->
-
 <section id="scene-2" class="scene">
-
   <div class="sticker-wrap">
-    <img
-      class="sticker"
-      id="img-scene-2"
-      alt="Snoopy"
+    <img class="sticker" id="img-scene-2" alt="Snoopy"
       referrerpolicy="no-referrer"
-      src="https://i.postimg.cc/B81F91vX/1798720235550.png"
-    >
+      src="https://i.postimg.cc/mhPBBff2/1798720235550.png">
   </div>
 
   <h2>AWW, SNOOPY FEELS BLUE!</h2>
-
-  <p class="sub">
-    He was excited to make you smile
-  </p>
-
-  <button type="button" class="btn" data-scene="scene-1">
-    BACK TO START
-  </button>
-
+  <p class="sub">He was excited to make you smile</p>
+  <button type="button" class="btn" data-scene="scene-1">BACK TO START</button>
 </section>
 
-<!-- SCENE 3 -->
-
 <section id="scene-3" class="scene">
-
   <div class="sticker-wrap">
-
     <span class="decor tl">🌸</span>
     <span class="decor tr">💕</span>
     <span class="decor bl">💗</span>
     <span class="decor br">🌷</span>
 
-    <img
-      class="sticker bounce"
-      id="img-scene-3"
-      alt="Snoopy"
+    <img class="sticker bounce" id="img-scene-3" alt="Snoopy"
       referrerpolicy="no-referrer"
-      src="https://i.postimg.cc/vxGxVqtB/1798720352024.png"
-    >
-
+      src="https://i.postimg.cc/pymRRbbP/1798720352024.png">
   </div>
 
   <h2>YAYY, YOU SAID YES</h2>
-
-  <p class="sub">
-    He has something special for you!
-  </p>
-
-  <button type="button" class="btn" data-scene="scene-4">
-    UNWRAP MY SURPRISE!
-  </button>
-
+  <p class="sub">He has something special for you!</p>
+  <button type="button" class="btn" data-scene="scene-4">UNWRAP MY SURPRISE!</button>
 </section>
 
-<!-- SCENE 4 -->
-
 <section id="scene-4" class="scene">
-
   <div class="flowers">
-
-    <img
-      class="sticker float"
-      id="img-scene-4"
-      alt="Snoopy"
+    <img class="sticker float" id="img-scene-4" alt="Snoopy"
       referrerpolicy="no-referrer"
-      src="https://i.postimg.cc/VSbtQbNY/1798720411116.png"
-    >
+      src="https://i.postimg.cc/yWDss448/1798720411116.png">
 
     <svg class="flower" viewBox="0 0 120 140" aria-hidden="true">
-
-      <path
-        d="M60 95 L60 45"
-        stroke="#5a9a68"
-        stroke-width="5"
-        stroke-linecap="round"
-      />
-
-      <path
-        d="M60 72 C45 70 38 58 42 50 C52 50 58 60 60 72Z
-           M60 78 C75 76 84 64 80 56 C70 56 63 66 60 78Z"
-        fill="#6fb37f"
-      />
-
+      <path d="M60 95 L60 45" stroke="#5a9a68" stroke-width="5" stroke-linecap="round"/>
+      <path d="M60 72 C45 70 38 58 42 50 C52 50 58 60 60 72Z M60 78 C75 76 84 64 80 56 C70 56 63 66 60 78Z" fill="#6fb37f"/>
       <g fill="#f48fb1">
         <circle cx="60" cy="30" r="11"/>
         <circle cx="46" cy="40" r="11"/>
@@ -596,122 +455,61 @@ svg {
         <circle cx="51" cy="54" r="11"/>
         <circle cx="69" cy="54" r="11"/>
       </g>
-
       <circle cx="60" cy="42" r="9" fill="#ffe082"/>
-
-      <rect
-        x="28" y="92"
-        width="64" height="12"
-        rx="6"
-        fill="#d97a98"
-      />
-
-      <path
-        d="M35 104 L85 104 L78 134 Q76 139 71 139
-           L49 139 Q44 139 42 134Z"
-        fill="#e894ae"
-      />
-
+      <rect x="28" y="92" width="64" height="12" rx="6" fill="#d97a98"/>
+      <path d="M35 104 L85 104 L78 134 Q76 139 71 139 L49 139 Q44 139 42 134Z" fill="#e894ae"/>
     </svg>
-
   </div>
 
   <h2>FLOWERS FROM ME TO YOU</h2>
-
-  <p class="sub">
-    Even from afar, I still want to spoil you.
-  </p>
-
-  <button type="button" class="btn" data-scene="scene-5">
-    ✉ READ MY LETTER →
-  </button>
-
+  <p class="sub">Even from afar, I still want to spoil you.</p>
+  <button type="button" class="btn" data-scene="scene-5">✉ READ MY LETTER →</button>
 </section>
 
-<!-- SCENE 5 -->
-
 <section id="scene-5" class="scene">
-
   <div class="letter-card">
-
-    <button
-      type="button"
-      class="home"
-      data-scene="scene-1"
-      aria-label="Kembali ke awal"
-    >
+    <button type="button" class="home" data-scene="scene-1" aria-label="Kembali ke awal">
       <svg class="icon" viewBox="0 0 24 24">
         <path d="M3 10.5 12 3l9 7.5M5 9.5V20h14V9.5"/>
       </svg>
     </button>
 
     <div class="letter-grid">
-
       <div class="photos">
-
         <div class="frames">
-
           <div class="polaroid p1">
-            <img
-              id="polaroid-1"
-              alt="Foto 1"
+            <img id="polaroid-1" alt="Foto 1"
               referrerpolicy="no-referrer"
-              src="https://i.postimg.cc/67NRdfKD/296bbaab3ac0423b800b51e3e2466baa.webp"
-            >
+              src="https://i.postimg.cc/mhPBBffL/296bbaab3ac0423b800b51e3e2466baa.webp">
             <p id="caption-1">My favorite memory</p>
           </div>
 
           <div class="polaroid p2">
-            <img
-              id="polaroid-2"
-              alt="Foto 2"
+            <img id="polaroid-2" alt="Foto 2"
               referrerpolicy="no-referrer"
-              src="https://i.postimg.cc/xkSHK3QB/IMG-20261118-001253-219.jpg"
-            >
+              src="https://i.postimg.cc/JtsMMVV7/IMG-20261118-001253-219.jpg">
             <p id="caption-2">Always with you</p>
           </div>
-
         </div>
 
-        <img
-          class="small-sticker float"
-          id="img-scene-5"
-          alt="Snoopy"
+        <img class="small-sticker float" id="img-scene-5" alt="Snoopy"
           referrerpolicy="no-referrer"
-          src="https://i.postimg.cc/jD1fFht3/1798720449694.png"
-        >
-
+          src="https://i.postimg.cc/H88g254s/1798720449694.png">
       </div>
 
       <div>
-
-        <h2 class="letter-title">
-          TO MY SWEETEST LOVE,
-        </h2>
-
+        <h2 class="letter-title">TO MY SWEETEST LOVE,</h2>
         <p id="letterText"></p>
-
         <p id="letterSignature" class="display"></p>
-
       </div>
-
     </div>
-
   </div>
-
 </section>
 
 </main>
 
-<!-- MUSIC BUTTON -->
-
-<button
-  type="button"
-  id="musicToggleBtn"
-  class="music"
-  aria-label="Putar musik"
-  aria-pressed="false"
->
+<button type="button" id="musicToggleBtn" class="music"
+  aria-label="Putar musik" aria-pressed="false">
   <svg class="icon" viewBox="0 0 24 24">
     <path d="M9 18V5l12-2v13"/>
     <circle cx="6" cy="18" r="3"/>
@@ -723,27 +521,19 @@ svg {
 <audio id="bgMusic" loop preload="auto"></audio>
 
 <script>
-
-/* =========================================
-   KONFIGURASI
-   UBAH FOTO DAN SURAT DI SINI
-========================================= */
-
 const CONFIG = {
-
   stickers: {
-    scene1: 'https://i.postimg.cc/gLGLZSHb/1798720259062.png',
-    scene2: 'https://i.postimg.cc/B81F91vX/1798720235550.png',
-    scene3: 'https://i.postimg.cc/vxGxVqtB/1798720352024.png',
-    scene4: 'https://i.postimg.cc/VSbtQbNY/1798720411116.png',
-    scene5: 'https://i.postimg.cc/jD1fFht3/1798720449694.png'
+    scene1: 'https://i.postimg.cc/grxmmFFd/1798720259062.png',
+    scene2: 'https://i.postimg.cc/mhPBBff2/1798720235550.png',
+    scene3: 'https://i.postimg.cc/pymRRbbP/1798720352024.png',
+    scene4: 'https://i.postimg.cc/yWDss448/1798720411116.png',
+    scene5: 'https://i.postimg.cc/H88g254s/1798720449694.png'
   },
 
   polaroids: {
-    photo1: 'https://i.postimg.cc/67NRdfKD/296bbaab3ac0423b800b51e3e2466baa.webp',
+    photo1: 'https://i.postimg.cc/mhPBBffL/296bbaab3ac0423b800b51e3e2466baa.webp',
     caption1: 'My favorite memory',
-
-    photo2: 'https://i.postimg.cc/xkSHK3QB/IMG-20261118-001253-219.jpg',
+    photo2: 'https://i.postimg.cc/JtsMMVV7/IMG-20261118-001253-219.jpg',
     caption2: 'Always with you'
   },
 
@@ -756,28 +546,39 @@ I'm sorry for every time I hurt you, disappointed you, or failed to understand y
 If I could keep one beautiful thing from this year, it would be the memories I made with you. I love you, Abeeyy, more than these words could ever hold. ❤️`,
 
   signature: 'All my love, always.',
-
   typeSpeed: 28,
-
-  // Ganti dengan URL langsung (.mp3) atau biarkan nama file lokal di folder yang sama
   musicUrl: 'ssstik.io_1798732936939.mp3'
 };
 
 const $ = id => document.getElementById(id);
-
 let typewriterTimer = null;
 
-/* =========================================
-   TYPEWRITER
-========================================= */
+/* FLOATING HEARTS */
+function createHearts() {
+  const container = $('floatingHearts');
+  if (!container) return;
 
+  container.innerHTML = '';
+
+  for (let i = 0; i < 18; i++) {
+    const heart = document.createElement('span');
+    heart.className = 'particle';
+    heart.textContent = ['♡', '♥', '💕'][i % 3];
+    heart.style.left = Math.random() * 100 + '%';
+    heart.style.animationDuration = (7 + Math.random() * 8) + 's';
+    heart.style.animationDelay = (Math.random() * 10) + 's';
+    heart.style.fontSize = (14 + Math.random() * 16) + 'px';
+    container.appendChild(heart);
+  }
+}
+
+/* TYPEWRITER */
 function stopTypewriter() {
   clearTimeout(typewriterTimer);
   typewriterTimer = null;
 }
 
 function startTypewriter() {
-
   stopTypewriter();
 
   const el = $('letterText');
@@ -797,36 +598,23 @@ function startTypewriter() {
   let i = 0;
 
   function next() {
-
     if (i < CONFIG.letter.length) {
-
       el.textContent += CONFIG.letter.charAt(i++);
       typewriterTimer = setTimeout(next, CONFIG.typeSpeed);
-
     } else {
-
       el.classList.remove('cursor');
       sig.classList.add('show');
-
     }
-
   }
 
   typewriterTimer = setTimeout(next, 250);
-
 }
 
-/* =========================================
-   NAVIGASI ANTAR SCENE
-========================================= */
-
+/* NAVIGASI SCENE */
 function goToScene(id) {
-
   const target = $(id);
 
-  if (!target || !target.classList.contains('scene')) {
-    return;
-  }
+  if (!target || !target.classList.contains('scene')) return;
 
   stopTypewriter();
 
@@ -835,39 +623,22 @@ function goToScene(id) {
   });
 
   target.classList.add('active');
-
   window.scrollTo(0, 0);
 
-  if (id === 'scene-5') {
-    startTypewriter();
-  }
-
+  if (id === 'scene-5') startTypewriter();
 }
 
-/* EVENT BUTTON */
-
 document.querySelectorAll('[data-scene]').forEach(btn => {
-
   btn.addEventListener('click', () => {
     goToScene(btn.dataset.scene);
   });
-
 });
 
-/* =========================================
-   APPLY CONFIG
-========================================= */
-
+/* APPLY CONFIG */
 function applyConfig() {
-
   Object.entries(CONFIG.stickers).forEach(([key, url]) => {
-
-    const el = $('img-scene-' + key.replace('scene', ''));
-
-    if (el) {
-      el.src = url;
-    }
-
+    const el = $('img-' + key.replace('scene', 'scene-'));
+    if (el) el.src = url;
   });
 
   $('polaroid-1').src = CONFIG.polaroids.photo1;
@@ -875,45 +646,31 @@ function applyConfig() {
 
   $('caption-1').textContent = CONFIG.polaroids.caption1;
   $('caption-2').textContent = CONFIG.polaroids.caption2;
-
   $('letterSignature').textContent = CONFIG.signature;
 
   const bgMusic = $('bgMusic');
   if (bgMusic && CONFIG.musicUrl) {
     bgMusic.src = CONFIG.musicUrl;
   }
-
 }
 
-/* =========================================
-   BACKGROUND MUSIC (MP3 AUDIO PLAYER)
-========================================= */
-
+/* BACKGROUND MUSIC */
 let playing = false;
 
 function musicUI() {
-
-  $('musicToggleBtn').setAttribute(
-    'aria-pressed',
-    String(playing)
-  );
-
+  $('musicToggleBtn').setAttribute('aria-pressed', String(playing));
   $('musicToggleBtn').setAttribute(
     'aria-label',
     playing ? 'Hentikan musik' : 'Putar musik'
   );
-
   $('muteSlash').style.display = playing ? 'none' : '';
-
 }
 
 async function toggleMusic() {
-
   const bgMusic = $('bgMusic');
   if (!bgMusic) return;
 
   try {
-
     if (playing) {
       bgMusic.pause();
       playing = false;
@@ -925,29 +682,20 @@ async function toggleMusic() {
     await bgMusic.play();
     playing = true;
     musicUI();
-
   } catch (err) {
-
     console.warn('Audio tidak dapat diputar:', err);
     playing = false;
     musicUI();
-
   }
-
 }
 
 $('musicToggleBtn').addEventListener('click', toggleMusic);
 
-/* =========================================
-   INISIALISASI
-========================================= */
-
+/* INISIALISASI */
 applyConfig();
 createHearts();
 goToScene('scene-1');
-
 </script>
 
 </body>
 </html>
-```
