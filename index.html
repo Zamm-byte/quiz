@@ -502,4 +502,205 @@
       letterText:
         "Even though miles keep us apart right now, please know that you are always my favorite thought every morning and the sweetest part of my night.\n\n" +
         "Distance can pause our hugs, but it can never shrink how deeply I care about you. Thank you for being patient, warm, and wonderfully you.\n\n" +
-        "I'm counting down the days until I don't have to say goodnight th
+        "I'm counting down the days until I don't have to say goodnight through a screen anymore.",
+
+      // 4. Penutup surat
+      letterClosing: 'All my love, always.'
+    };
+
+    // Terapkan konfigurasi gambar & caption saat halaman dimuat
+    function applyConfig() {
+      const mapping = [
+        ['img-scene-1', CONFIG.stickers.scene1],
+        ['img-scene-2', CONFIG.stickers.scene2],
+        ['img-scene-3', CONFIG.stickers.scene3],
+        ['img-scene-4', CONFIG.stickers.scene4],
+        ['img-scene-5', CONFIG.stickers.scene5]
+      ];
+      mapping.forEach(([id, src]) => {
+        const el = document.getElementById(id);
+        if (el && src) el.src = src;
+      });
+
+      const p1 = document.getElementById('polaroid-img-1');
+      const p2 = document.getElementById('polaroid-img-2');
+      const c1 = document.getElementById('polaroid-cap-1');
+      const c2 = document.getElementById('polaroid-cap-2');
+      const closing = document.getElementById('letterClosing');
+
+      if (p1 && CONFIG.polaroids.photo1) p1.src = CONFIG.polaroids.photo1;
+      if (p2 && CONFIG.polaroids.photo2) p2.src = CONFIG.polaroids.photo2;
+      if (c1) c1.textContent = CONFIG.polaroids.caption1;
+      if (c2) c2.textContent = CONFIG.polaroids.caption2;
+      if (closing) closing.textContent = CONFIG.letterClosing;
+    }
+
+    /* =====================================================================
+       NAVIGASI ANTAR-SCENE HALUS
+       ===================================================================== */
+    let currentScene = 1;
+    let typeTimer = null;
+
+    function goToScene(target) {
+      if (target === currentScene) return;
+
+      const oldEl = document.getElementById(`scene-${currentScene}`);
+      const newEl = document.getElementById(`scene-${target}`);
+      if (!oldEl || !newEl) return;
+
+      // Hentikan animasi ketik jika keluar dari Scene 5
+      if (currentScene === 5 && typeTimer) {
+        clearTimeout(typeTimer);
+        typeTimer = null;
+      }
+
+      oldEl.classList.remove('active', 'entering');
+
+      newEl.style.display = '';
+      newEl.classList.add('entering');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          newEl.classList.remove('entering');
+          newEl.classList.add('active');
+        });
+      });
+
+      currentScene = target;
+
+      // Jalankan efek typewriter saat masuk Scene 5
+      if (target === 5) {
+        startTypewriter();
+      }
+    }
+
+    /* =====================================================================
+       EFEK TYPEWRITER UNTUK SURAT CINTA
+       ===================================================================== */
+    function startTypewriter() {
+      const bodyEl = document.getElementById('letterBody');
+      const closingEl = document.getElementById('letterClosing');
+      if (!bodyEl || !closingEl) return;
+
+      bodyEl.textContent = '';
+      bodyEl.classList.add('typing-cursor');
+      closingEl.classList.remove('opacity-100');
+      closingEl.classList.add('opacity-0');
+
+      const text = CONFIG.letterText;
+      let idx = 0;
+
+      function typeNext() {
+        if (idx < text.length) {
+          bodyEl.textContent += text.charAt(idx);
+          idx++;
+          const delay = text.charAt(idx - 1) === '\n' ? 220 : 28;
+          typeTimer = setTimeout(typeNext, delay);
+        } else {
+          bodyEl.classList.remove('typing-cursor');
+          closingEl.classList.remove('opacity-0');
+          closingEl.classList.add('opacity-100');
+        }
+      }
+
+      typeTimer = setTimeout(typeNext, 450);
+    }
+
+    /* =====================================================================
+       LATAR BELAKANG HATI MELAYANG
+       ===================================================================== */
+    function createFloatingHearts() {
+      const container = document.getElementById('heartsContainer');
+      if (!container) return;
+      const icons = ['♥', '♡', '✿', '♥'];
+      const count = 18;
+
+      for (let i = 0; i < count; i++) {
+        const span = document.createElement('span');
+        span.className = 'floating-heart';
+        span.textContent = icons[i % icons.length];
+        span.style.left = `${Math.random() * 100}%`;
+        span.style.fontSize = `${14 + Math.random() * 18}px`;
+        span.style.animationDuration = `${8 + Math.random() * 10}s`;
+        span.style.animationDelay = `${Math.random() * 8}s`;
+        container.appendChild(span);
+      }
+    }
+
+    /* =====================================================================
+       MUSIK KOTAK MUSIK LEMBUT (TONE.JS)
+       ===================================================================== */
+    let musicPlaying = false;
+    let musicLoop = null;
+    let musicSynth = null;
+
+    async function toggleMusic() {
+      const iconEl = document.getElementById('musicIcon');
+      const labelEl = document.getElementById('musicLabel');
+
+      try {
+        if (!musicPlaying) {
+          await Tone.start();
+
+          if (!musicSynth) {
+            musicSynth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'sine' },
+              envelope: { attack: 0.04, decay: 0.3, sustain: 0.15, release: 1.2 },
+              volume: -14
+            }).toDestination();
+
+            const melody = [
+              ['C5', 'E5'], 'G5', 'E5', 'C5',
+              ['A4', 'C5'], 'E5', 'D5', null,
+              ['F4', 'A4'], 'C5', 'F5', 'E5',
+              ['G4', 'B4'], 'D5', 'C5', null
+            ];
+            let step = 0;
+
+            musicLoop = new Tone.Loop((time) => {
+              const note = melody[step % melody.length];
+              if (note) {
+                musicSynth.triggerAttackRelease(note, '4n', time);
+              }
+              step++;
+            }, '2n');
+          }
+
+          Tone.Transport.bpm.value = 92;
+          musicLoop.start(0);
+          Tone.Transport.start();
+          musicPlaying = true;
+
+          iconEl.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 animate-pulse">
+              <path d="M9 18V5l12-2v13"></path>
+              <circle cx="6" cy="18" r="3"></circle>
+              <circle cx="18" cy="16" r="3"></circle>
+            </svg>`;
+          labelEl.textContent = 'Music On';
+        } else {
+          Tone.Transport.pause();
+          musicPlaying = false;
+
+          iconEl.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5">
+              <path d="M9 18V5l12-2v13"></path>
+              <circle cx="6" cy="18" r="3"></circle>
+              <circle cx="18" cy="16" r="3"></circle>
+              <line x1="3" y1="3" x2="21" y2="21" stroke-width="2"></line>
+            </svg>`;
+          labelEl.textContent = 'Music Off';
+        }
+      } catch (err) {
+        console.error('Gagal memutar musik:', err);
+      }
+    }
+
+    // Inisialisasi saat halaman siap
+    window.addEventListener('DOMContentLoaded', () => {
+      applyConfig();
+      createFloatingHearts();
+    });
+  </script>
+</body>
+</html>
+```
