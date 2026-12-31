@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -58,9 +57,7 @@ main {
   animation: fade .45s ease both;
 }
 
-.scene.active {
-  display: flex;
-}
+.scene.active { display: flex; }
 
 #scene-5.active {
   display: block;
@@ -397,8 +394,7 @@ svg { display: block; }
 <section id="scene-1" class="scene active">
   <div class="sticker-wrap float">
     <img class="sticker" id="img-scene-1" alt="Snoopy"
-      referrerpolicy="no-referrer"
-      src="https://i.postimg.cc/grxmmFFd/1798720259062.png">
+      src="images/1798720259062.png">
   </div>
 
   <h1>Hello, little sweetheart!</h1>
@@ -413,8 +409,7 @@ svg { display: block; }
 <section id="scene-2" class="scene">
   <div class="sticker-wrap">
     <img class="sticker" id="img-scene-2" alt="Snoopy"
-      referrerpolicy="no-referrer"
-      src="https://i.postimg.cc/mhPBBff2/1798720235550.png">
+      src="images/1798720235550.png">
   </div>
 
   <h2>AWW, SNOOPY FEELS BLUE!</h2>
@@ -430,8 +425,7 @@ svg { display: block; }
     <span class="decor br">🌷</span>
 
     <img class="sticker bounce" id="img-scene-3" alt="Snoopy"
-      referrerpolicy="no-referrer"
-      src="https://i.postimg.cc/pymRRbbP/1798720352024.png">
+      src="images/1798720352024.png">
   </div>
 
   <h2>YAYY, YOU SAID YES</h2>
@@ -442,8 +436,7 @@ svg { display: block; }
 <section id="scene-4" class="scene">
   <div class="flowers">
     <img class="sticker float" id="img-scene-4" alt="Snoopy"
-      referrerpolicy="no-referrer"
-      src="https://i.postimg.cc/yWDss448/1798720411116.png">
+      src="images/1798720411116.png">
 
     <svg class="flower" viewBox="0 0 120 140" aria-hidden="true">
       <path d="M60 95 L60 45" stroke="#5a9a68" stroke-width="5" stroke-linecap="round"/>
@@ -479,22 +472,19 @@ svg { display: block; }
         <div class="frames">
           <div class="polaroid p1">
             <img id="polaroid-1" alt="Foto 1"
-              referrerpolicy="no-referrer"
-              src="https://i.postimg.cc/mhPBBffL/296bbaab3ac0423b800b51e3e2466baa.webp">
+              src="images/296bbaab3ac0423b800b51e3e2466baa.webp">
             <p id="caption-1">My favorite memory</p>
           </div>
 
           <div class="polaroid p2">
             <img id="polaroid-2" alt="Foto 2"
-              referrerpolicy="no-referrer"
-              src="https://i.postimg.cc/JtsMMVV7/IMG-20261118-001253-219.jpg">
+              src="images/IMG_20261118_001257_488.jpg">
             <p id="caption-2">Always with you</p>
           </div>
         </div>
 
         <img class="small-sticker float" id="img-scene-5" alt="Snoopy"
-          referrerpolicy="no-referrer"
-          src="https://i.postimg.cc/H88g254s/1798720449694.png">
+          src="images/1798720449694.png">
       </div>
 
       <div>
@@ -521,21 +511,20 @@ svg { display: block; }
 <audio id="bgMusic" loop preload="auto"></audio>
 
 <script>
-const CONFIG
+const CONFIG = {
   stickers: {
-  scene1: 'images/1798720259062.png',
-  scene2: 'images/1798720235550.png',
-  scene3: 'images/1798720352024.png',
-  scene4: 'images/1798720411116.png',
-  scene5: 'images/1798720449694.png'
-},
+    scene1: 'images/1798720259062.png',
+    scene2: 'images/1798720235550.png',
+    scene3: 'images/1798720352024.png',
+    scene4: 'images/1798720411116.png',
+    scene5: 'images/1798720449694.png'
+  },
 
-polaroids: {
-  photo1: 'images/296bbaab3ac0423b800b51e3e2466baa.webp',
-  caption1: 'My favorite memory',
-
-  photo2: 'images/IMG_20261118_001257_488.jpg',
-  caption2: 'Always with you'
+  polaroids: {
+    photo1: 'images/296bbaab3ac0423b800b51e3e2466baa.webp',
+    caption1: 'My favorite memory',
+    photo2: 'images/IMG_20261118_001257_488.jpg',
+    caption2: 'Always with you'
   },
 
   letter: `As this year comes to an end, I just want to say how grateful I am to have you in my life, Abeeyy. Thank you for being there through all the ups and downs, for listening to me, and for making this year feel a little more special.
@@ -614,7 +603,6 @@ function startTypewriter() {
 /* NAVIGASI SCENE */
 function goToScene(id) {
   const target = $(id);
-
   if (!target || !target.classList.contains('scene')) return;
 
   stopTypewriter();
